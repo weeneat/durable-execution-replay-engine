@@ -217,3 +217,18 @@ class Engine(unittest.TestCase):
             submit(self.db, "/approve", {"run": "a", "step": True})
         result = submit(self.db, "/approve", {"run": "a", "step": 1})
         self.assertEqual(result.kind, "RunCompleted")
+
+    def test_fork(self):
+        from durable_agent import runtime, branch
+        store.start(self.db, "r", steps=12)
+        parent = runtime.resume(self.db, "r")
+        branch.fork(self.db, "r", "c", 9, "changed")
+        child = runtime.resume(self.db, "c")
+        self.assertEqual(child.tokens, 30)
+        self.assertEqual(child.messages[:18], parent.messages[:18])
+        self.assertEqual(child.messages[19], {"tool": "changed/9"})
+        self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 4)
+        self.assertEqual(runtime.resume(self.db, "r").tokens, 120)
+        with self.assertRaises(ValueError):
+            branch.fork(self.db, "r", "bad", 13)
+        self.assertFalse(list(store.history(self.db, "bad")))

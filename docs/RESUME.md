@@ -53,3 +53,5 @@ Evidence follows implementation.
 - 2026-12-30 [W4-03b](perf/019-webhook.md) Served three actual loopback requests, completing one approval and rejecting its replay with 409. `tests.loopback.Network.test_post` passed, 18 total. Local fixture median 20.167 ms including setup.
 
 - 2026-12-30 [W4-03c](perf/020-local-model.md) Sent the exact prompt and history over loopback and checkpointed the stub response and 41 reported tokens. `tests.loopback.Network.test_provider` passed, 18 total. Local fixture median 10.4831 ms including setup.
+
+- 2026-12-30 [W5-01](perf/021-fork.md) Forked a 12-decision parent at 9 and billed 30 instead of 120 mock tokens. `tests.test_engine.Engine.test_fork` passed, 19 total. Local fixture median 52.844 ms including setup.
