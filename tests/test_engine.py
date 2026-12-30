@@ -64,7 +64,7 @@ class Engine(unittest.TestCase):
         self.assertEqual(len(rows), 40)
         self.assertEqual(sum(r["token_usage"] for r in rows), 100)
         self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 4)
-        cached = resume(self.db, "r", self.fail)
+        cached = resume(self.db, "r", lambda *_: self.fail("unexpected call"))
         self.assertEqual(cached.messages, result.messages)
         self.assertEqual(cached.seq, 40)
 
@@ -111,3 +111,13 @@ class Engine(unittest.TestCase):
         self.assertEqual(runtime.resume(self.db, "r").seq, 40)
         self.assertEqual(runtime.resume(self.db, "r").seq, 40)
         self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 4)
+
+    def test_limits(self):
+        from durable_agent.runtime import resume
+        for limit, reason in (("tokens", "token limit"), ("micros", "cost limit")):
+            store.start(self.db, limit, **{limit: 0})
+            self.assertEqual(resume(self.db, limit, lambda *_: self.fail("unexpected call")).data["reason"], reason)
+        store.start(self.db, "r", tokens=20, micros=40, price=2)
+        c = resume(self.db, "r")
+        self.assertEqual((c.tokens, c.micros, c.step), (20, 40, 2))
+        self.assertEqual(resume(self.db, "r", lambda *_: self.fail("unexpected call")).tokens, 20)

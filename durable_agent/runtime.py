@@ -7,20 +7,23 @@ from . import store, ledger, providers
 class Cursor:
     def __init__(self, db, run):
         self.db, self.run = db, run
-        self.seq = self.step = 0
+        self.seq = self.step = self.tokens = self.micros = 0
         self.messages = []
         for row in store.history(db, run):
             self.parent = row["parent_run_id"]
-            self.apply(row["kind"], row["payload"])
+            self.apply(row["kind"], row["payload"], row["token_usage"], row["micros"])
         if not self.seq:
             raise ValueError("unknown run")
 
-    def apply(self, kind, data):
+    def apply(self, kind, data, tokens=0, micros=0):
         self.kind, self.data = kind, data
         self.seq += 1
         if kind == "RunStarted":
             self.config = data
         elif kind == "LlmCompleted":
+            if self.step >= self.config.get("fork_step", 0):
+                self.tokens += tokens
+                self.micros += micros
             self.action = data["action"]
             self.messages.append({"assistant": self.action})
         elif kind == "ToolCompleted":
@@ -31,7 +34,7 @@ class Cursor:
         with self.db:
             store.append(self.db, self.run, self.parent, self.seq,
                          self.step, kind, data, **metrics)
-        self.apply(kind, data)
+        self.apply(kind, data, metrics.get("tokens", 0), metrics.get("micros", 0))
 
 
 def elapsed(start):
@@ -47,13 +50,21 @@ def resume(db, run, provider=providers.mock):
 
 def drive(c, provider):
     db, run = c.db, c.run
+    price = c.config.get("price", 1)
+    reserve = c.config.get("reserve", 10)
     while c.kind not in ("RunCompleted", "RunFailed"):
         if c.kind in ("RunStarted", "ToolCompleted"):
-            c.emit("LlmRequested", {"step": c.step})
+            if c.tokens + reserve > c.config.get("tokens", 10000):
+                c.emit("RunFailed", {"reason": "token limit"})
+            elif c.micros + reserve * price > c.config.get("micros", 100000):
+                c.emit("RunFailed", {"reason": "cost limit"})
+            else:
+                c.emit("LlmRequested", {"step": c.step, "reserve": reserve})
         elif c.kind == "LlmRequested":
             start = time.perf_counter()
             action, tokens = provider(c.config, c.step, c.messages)
-            c.emit("LlmCompleted", {"action": action}, tokens=tokens, ms=elapsed(start))
+            c.emit("LlmCompleted", {"action": action}, tokens=tokens,
+                   micros=price * tokens, ms=elapsed(start))
         elif c.kind == "LlmCompleted":
             if "answer" in c.action:
                 c.emit("RunCompleted", c.action)
