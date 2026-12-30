@@ -298,3 +298,17 @@ class Engine(unittest.TestCase):
             measure("replay", self.path.parent, report)
         self.assertFalse(report["passed"])
         self.assertIn("replay target", report["error"])
+
+    def test_version(self):
+        from contextlib import closing
+        store.start(self.db, "r")
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"), self.db:
+            self.db.execute("INSERT OR REPLACE INTO events SELECT * FROM events")
+        self.db.execute("DROP TRIGGER forbid_replace")
+        self.db.execute("PRAGMA user_version=0")
+        with closing(store.connect(self.path)) as migrated:
+            self.assertEqual(migrated.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(next(store.history(migrated, "r"))["kind"], "RunStarted")
+        self.db.execute("PRAGMA user_version=2")
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            store.connect(self.path)

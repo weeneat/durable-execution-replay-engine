@@ -18,6 +18,10 @@ def connect(path):
         db.close()
         raise ValueError("WAL required")
     db.execute("PRAGMA synchronous=FULL")
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version > 1:
+        db.close()
+        raise ValueError("unsupported database version")
     db.execute("""CREATE TABLE IF NOT EXISTS events(
         run_id TEXT, parent_run_id TEXT, seq INTEGER, step INTEGER, kind TEXT,
         payload TEXT, payload_hash TEXT, token_usage INTEGER, latency_ms REAL,
@@ -25,6 +29,11 @@ def connect(path):
     for op in ("UPDATE", "DELETE"):
         db.execute(f"""CREATE TRIGGER IF NOT EXISTS forbid_{op} BEFORE {op}
             ON events BEGIN SELECT RAISE(ABORT,'immutable'); END""")
+    if version == 0:
+        db.execute("""CREATE TRIGGER IF NOT EXISTS forbid_replace BEFORE INSERT ON events
+            WHEN EXISTS(SELECT 1 FROM events WHERE run_id=NEW.run_id AND seq=NEW.seq)
+            BEGIN SELECT RAISE(ABORT,'immutable'); END""")
+        db.execute("PRAGMA user_version=1")
     return db
 
 

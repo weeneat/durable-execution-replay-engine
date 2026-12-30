@@ -77,3 +77,5 @@ Evidence follows implementation.
 - 2026-12-30 [W6-02d](perf/031-thresholds.md) Rejected 5 ms at the strict boundary, 99 parked runs and 49 crash trials. `tests.test_engine.Engine.test_threshold` passed, 27 total. Local fixture median 5.8663 ms including setup.
 
 - 2026-12-30 [W6-02e](perf/032-harness.md) Rejected an unknown command and recorded a failed empty replay workload. `tests.test_engine.Engine.test_harness` passed, 28 total. Local fixture median 66.4608 ms including setup.
+
+- 2026-12-30 [W6-03a](perf/033-immutability.md) Closed an INSERT OR REPLACE bypass reproduced on the original update and delete triggers. `tests.test_engine.Engine.test_version` passed, 29 total. Local fixture median 11.7034 ms including setup.
