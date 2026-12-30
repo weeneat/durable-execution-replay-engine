@@ -160,3 +160,15 @@ class Engine(unittest.TestCase):
             self.assertEqual(c.kind, "RunFailed")
             requests = [e for e in store.history(self.db, run) if e["kind"] == "LlmRequested"]
             self.assertEqual(len(requests), count)
+
+    def test_chat(self):
+        from unittest.mock import patch
+        from durable_agent.providers import chat, Status
+        config = dict(endpoint="http://127.0.0.1/chat", model="m", prompt="x", reserve=512)
+        with patch("http.client.HTTPConnection") as http:
+            http.return_value.getresponse.return_value.status = 429
+            with self.assertRaises(Status):
+                chat(config, 0, [])
+            http.return_value.close.assert_called_once()
+        with self.assertRaises(ValueError):
+            chat(dict(config, endpoint="http://example.org"), 0, [])
