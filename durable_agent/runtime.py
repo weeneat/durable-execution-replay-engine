@@ -72,7 +72,9 @@ def drive(c, provider):
         c.emit("TimerFired", c.data)
     while c.kind not in ("RunCompleted", "RunFailed"):
         if c.kind in ("RunStarted", "ToolCompleted", "TimerFired"):
-            if c.tokens + reserve > c.config.get("tokens", 10000):
+            if c.step >= c.config.get("steps", 10000):
+                c.emit("RunFailed", {"reason": "step limit"})
+            elif c.tokens + reserve > c.config.get("tokens", 10000):
                 c.emit("RunFailed", {"reason": "token limit"})
             elif c.micros + reserve * price > c.config.get("micros", 100000):
                 c.emit("RunFailed", {"reason": "cost limit"})
@@ -100,13 +102,15 @@ def drive(c, provider):
                 else:
                     c.emit("RunFailed", {"reason": f"HTTP {code}"}, ms=elapsed(start))
                 continue
-            except (ValueError, OSError, KeyError, IndexError, TypeError) as error:
+            except (ValueError, OSError, KeyError, IndexError, TypeError, RecursionError) as error:
                 c.emit("RunFailed", {"reason": "provider " + type(error).__name__},
                        ms=elapsed(start))
                 continue
             if type(tokens) is not int or not 1 <= tokens <= reserve:
                 c.emit("RunFailed", {"reason": "invalid provider usage"})
                 continue
+            if not ledger.valid(action):
+                action = None
             c.emit("LlmCompleted", {"action": action}, tokens=tokens,
                    micros=price * tokens, ms=elapsed(start))
         elif c.kind == "ApprovalPaused":
@@ -125,7 +129,8 @@ def drive(c, provider):
             elif "answer" in c.action:
                 c.emit("RunCompleted", c.action)
             else:
-                if (c.config.get("approval") and ledger.MUTATING[c.action["name"]]
+                if ((c.config.get("endpoint") or c.config.get("approval"))
+                        and ledger.MUTATING[c.action["name"]]
                         and c.kind != "Approved"):
                     c.emit("ApprovalPaused", dict(c.action, step=c.step))
                     return c

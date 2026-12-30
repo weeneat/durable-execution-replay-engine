@@ -332,3 +332,19 @@ class Engine(unittest.TestCase):
             self.assertEqual((c.kind, c.tokens), ("RunFailed", 8))
         with self.assertRaises(ValueError):
             providers.chat(dict(config, endpoint="https:///chat"), 0, [])
+
+    def test_remote_guard(self):
+        from unittest.mock import patch
+        from durable_agent import runtime
+        bad = {"name": "ticket", "args": {"text": "\ud800"}}
+        for i, action in enumerate((bad, float("nan"))):
+            store.start(self.db, str(i))
+            c = runtime.resume(self.db, str(i), lambda *_: (action, 1))
+            self.assertEqual((c.kind, c.tokens), ("RunFailed", 1))
+        store.start(self.db, "remote", endpoint="x", steps=1)
+        action = {"name": "ticket", "args": {"text": "ok"}}
+        with patch("durable_agent.providers.chat", return_value=(action, 1)) as chat:
+            self.assertEqual(runtime.resume(self.db, "remote").kind, "ApprovalPaused")
+            result = runtime.resume(self.db, "remote", approve=0)
+            self.assertEqual(result.data["reason"], "step limit")
+            chat.assert_called_once()

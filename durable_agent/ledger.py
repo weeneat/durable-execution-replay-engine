@@ -24,12 +24,22 @@ def invoke(db, run, step, name, args):
         return {"ticket": row.lastrowid}
 
 
+def valid_text(text):
+    if not isinstance(text, str):
+        return False
+    try:
+        text.encode("utf-8")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
 def valid(action):
     if not isinstance(action, dict):
         return False
     if set(action) == {"answer"}:
-        return isinstance(action["answer"], str)
+        return valid_text(action["answer"])
     args = action.get("args")
     return (set(action) == {"name", "args"} and isinstance(action["name"], str)
             and action["name"] in MUTATING and isinstance(args, dict)
-            and set(args) == {"text"} and isinstance(args["text"], str))
+            and set(args) == {"text"} and valid_text(args["text"]))
