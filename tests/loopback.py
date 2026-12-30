@@ -30,3 +30,30 @@ class Network(unittest.TestCase):
         body = '{"run":"a","step":1}'
         self.assertIn(b"RunCompleted", self.request("/approve", body).read())
         self.assertEqual(self.request("/approve", body).status, 409)
+
+    def test_provider(self):
+        import json
+        from durable_agent import runtime
+
+        class Model(server.Handler):
+            def do_POST(self):
+                length = int(self.headers["Content-Length"])
+                self.server.request_data = json.loads(self.rfile.read(length))
+                message = {"content": json.dumps({"answer": "local"})}
+                body = {"choices": [{"message": message}], "usage": {"total_tokens": 41}}
+                self.reply(json.dumps(body), "application/json")
+
+        with HTTPServer(("127.0.0.1", 0), Model) as http:
+            http.timeout = 3
+            endpoint = f"http://127.0.0.1:{http.server_port}/chat"
+            store.start(self.db, "r", endpoint=endpoint, reserve=512, prompt="Hi", model="m")
+            worker = threading.Thread(target=http.handle_request)
+            worker.start()
+            try:
+                c = runtime.resume(self.db, "r")
+            finally:
+                worker.join(5)
+            self.assertEqual(c.data, {"answer": "local"})
+            self.assertEqual(c.tokens, 41)
+            self.assertEqual(http.request_data["messages"][1]["content"], "Hi\n[]")
+            self.assertTrue(0 < http.request_data["max_tokens"] < 512)
