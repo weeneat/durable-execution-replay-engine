@@ -31,3 +31,14 @@ class Engine(unittest.TestCase):
             store.append(self.db, "r", None, 2, 0, "LlmRequested", {})
         with self.assertRaisesRegex(ValueError, "r/1"):
             list(store.history(self.db, "r"))
+
+    def test_tools(self):
+        from durable_agent import providers, ledger
+        for step in range(10):
+            action, tokens = providers.mock({}, step, [])
+            self.assertEqual(tokens, 10)
+            if step < 9:
+                ledger.invoke(self.db, "r", step, **action)
+        self.assertIn("answer", action)
+        rows = self.db.execute("SELECT text FROM tickets ORDER BY rowid")
+        self.assertEqual([r[0] for r in rows], ["demo/1", "demo/3", "demo/5", "demo/7"])
