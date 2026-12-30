@@ -1,3 +1,4 @@
+import random
 import fcntl
 import time
 
@@ -62,9 +63,24 @@ def drive(c, provider):
                 c.emit("RunFailed", {"reason": "cost limit"})
             else:
                 c.emit("LlmRequested", {"step": c.step, "reserve": reserve})
+        elif c.kind == "RetryScheduled":
+            time.sleep(max(0, c.data["until"] - time.time()))
+            c.emit("LlmRequested", {"step": c.step, "reserve": reserve,
+                                    "attempt": c.data["attempt"]})
         elif c.kind == "LlmRequested":
             start = time.perf_counter()
-            action, tokens = provider(c.config, c.step, c.messages)
+            try:
+                action, tokens = provider(c.config, c.step, c.messages)
+            except providers.Status as error:
+                code = error.args[0]
+                attempt = c.data.get("attempt", 0) + 1
+                if attempt <= 3 and (code == 429 or 500 <= code < 600):
+                    delay = random.uniform(0.5, 1) * 2 ** (attempt - 1)
+                    c.emit("RetryScheduled", dict(code=code, attempt=attempt,
+                           until=time.time() + delay), ms=elapsed(start))
+                else:
+                    c.emit("RunFailed", {"reason": f"HTTP {code}"}, ms=elapsed(start))
+                continue
             if type(tokens) is not int or not 1 <= tokens <= reserve:
                 c.emit("RunFailed", {"reason": "invalid provider usage"})
                 continue

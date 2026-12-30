@@ -132,3 +132,19 @@ class Engine(unittest.TestCase):
             c = resume(self.db, reason, lambda *_: (action, usage))
             self.assertEqual(c.data["reason"], reason)
         self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 1)
+
+    def test_retry(self):
+        from unittest.mock import Mock, patch
+        from durable_agent import runtime, providers
+        store.start(self.db, "r")
+        model = Mock(side_effect=[providers.Status(429), providers.Status(500),
+                                  ({"answer": "ok"}, 1)])
+        with patch("time.time", return_value=10), patch("time.sleep") as wait:
+            wait.side_effect = InterruptedError
+            with self.assertRaises(InterruptedError):
+                runtime.resume(self.db, "r", model)
+            wait.side_effect = None
+            self.assertEqual(runtime.resume(self.db, "r", model).kind, "RunCompleted")
+            first, again, second = [x.args[0] for x in wait.call_args_list]
+            self.assertEqual(first, again)
+            self.assertTrue(0.5 <= first <= 1 <= second <= 2)
