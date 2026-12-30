@@ -138,3 +138,35 @@ def measure(case, root, report):
     except Exception as error:
         report.update(passed=False, error=repr(error))
     report["seconds"] = time.perf_counter() - start
+
+
+def main(argv=None):
+    import argparse
+    import os
+    import platform
+    import sqlite3
+    import tempfile
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("case", nargs="?", choices=["crashes", "replay", "memory"])
+    case = parser.parse_args(argv).case
+    cases = [case] if case else ["crashes", "replay", "memory"]
+    Path(".bench").mkdir(exist_ok=True)
+    root = Path(tempfile.mkdtemp(prefix=(case or "all") + "-", dir=".bench"))
+    record = dict(run=root.name, unix=time.time(), python=platform.python_version(),
+                  kernel=platform.release(), sqlite=sqlite3.sqlite_version,
+                  affinity=sorted(os.sched_getaffinity(0)), cases=cases, results={})
+    output = root / "results.json"
+    print(output, flush=True)
+    for name in cases:
+        result = record["results"][name] = {}
+        measure(name, root, result)
+        output.write_text(store.canonical(record) + "\n")
+        print(name, {k: v for k, v in result.items() if k not in ("samples", "rss_kib")},
+              flush=True)
+    return int(not all(record["results"][name]["passed"] for name in cases))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

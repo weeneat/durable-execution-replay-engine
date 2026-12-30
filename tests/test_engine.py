@@ -286,3 +286,15 @@ class Engine(unittest.TestCase):
             validate("memory", dict(parked=99))
         with self.assertRaisesRegex(AssertionError, "incomplete chaos"):
             validate("crashes", dict(trials=49))
+
+    def test_harness(self):
+        import subprocess
+        from unittest.mock import patch
+        from durable_agent.bench import measure
+        bad = subprocess.run(["./bench.sh", "missing"], capture_output=True, timeout=10)
+        self.assertNotEqual(bad.returncode, 0)
+        report = {}
+        with patch("durable_agent.bench.replay", return_value=dict(samples=[])):
+            measure("replay", self.path.parent, report)
+        self.assertFalse(report["passed"])
+        self.assertIn("replay target", report["error"])
