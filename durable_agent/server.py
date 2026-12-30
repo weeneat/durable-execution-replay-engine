@@ -38,3 +38,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+
+def serve(db, port):
+    with HTTPServer(("127.0.0.1", port), Handler) as server:
+        server.db = db
+        print(server.server_port, flush=True)
+        server.serve_forever()

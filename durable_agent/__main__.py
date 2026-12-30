@@ -10,6 +10,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", default="agent.sqlite")
     commands = parser.add_subparsers(dest="command", required=True)
+    serve = commands.add_parser("serve")
+    serve.add_argument("--port", type=int, default=8080)
     start = commands.add_parser("start")
     start.add_argument("--steps", type=int, default=10)
     start.add_argument("--prompt", default="demo")
@@ -28,6 +30,9 @@ def main():
         cmd.add_argument("run")
     args = parser.parse_args()
     with closing(store.connect(args.db)) as db:
+        if args.command == "serve":
+            from .server import serve
+            return serve(db, args.port)
         if args.command == "start":
             if args.steps < 1:
                 parser.error("positive step count required")

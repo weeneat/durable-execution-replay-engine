@@ -49,3 +49,5 @@ Evidence follows implementation.
 - 2026-12-30 [W4-02](perf/017-timer.md) Parked a run before its first decision and fired exactly at its absolute deadline. `tests.test_engine.Engine.test_timer` passed, 17 total. Local fixture median 9.7132 ms including setup.
 
 - 2026-12-30 [W4-03a](perf/018-submit.md) Resumed and approved a three-step workflow through the request dispatcher and rejected a Boolean step. `tests.test_engine.Engine.test_submit` passed, 18 total. Local fixture median 16.0435 ms including setup.
+
+- 2026-12-30 [W4-03b](perf/019-webhook.md) Served three actual loopback requests, completing one approval and rejecting its replay with 409. `tests.loopback.Network.test_post` passed, 18 total. Local fixture median 20.167 ms including setup.
