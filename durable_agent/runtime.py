@@ -89,28 +89,13 @@ def drive(c, provider):
         elif c.kind == "ApprovalPaused":
             return c
         elif c.kind in ("LlmCompleted", "Approved"):
-            if not ledger.valid(c.action):
-                c.emit("RunFailed", {"reason": "invalid action"})
-            elif c.action == c.previous:
-                c.emit("RunFailed", {"reason": "repeated tool"})
-            elif "override" in c.config and c.step == c.config["fork_step"]:
-                if "answer" in c.action:
-                    c.emit("RunFailed", {"reason": "no tool to override"})
-                else:
-                    c.emit("ToolCompleted", dict(c.action, overridden=True,
-                           output=c.config["override"]))
-            elif "answer" in c.action:
-                c.emit("RunCompleted", c.action)
-            else:
-                if ((c.config.get("endpoint") or c.config.get("approval"))
-                        and ledger.MUTATING[c.action["name"]]
-                        and c.kind != "Approved"):
-                    c.emit("ApprovalPaused", dict(c.action, step=c.step))
-                    return c
-                key = ledger.key(run, c.step, **c.action)
-                c.emit("ToolDispatched", dict(c.action, key=key))
+            route(c)
         elif c.kind == "ToolDispatched":
             start = time.perf_counter()
+            expected = dict(c.action, key=ledger.key(run, c.step, **c.action))
+            if expected != c.data:
+                c.emit("RunFailed", {"reason": "dispatch mismatch"})
+                continue
             output = ledger.invoke(db, run, c.step, **c.action)
             c.emit("ToolCompleted", dict(c.action, output=output), ms=elapsed(start))
         else:
@@ -148,3 +133,27 @@ def complete(c, provider, reserve, price):
         action = None
     c.emit("LlmCompleted", {"action": action}, tokens=tokens,
            micros=price * tokens, ms=elapsed(start))
+
+
+def route(c):
+    """Decide whether to finish, simulate, request consent or dispatch."""
+    if not ledger.valid(c.action):
+        c.emit("RunFailed", {"reason": "invalid action"})
+    elif c.action == c.previous:
+        c.emit("RunFailed", {"reason": "repeated tool"})
+    elif "override" in c.config and c.step == c.config["fork_step"]:
+        if "answer" in c.action:
+            c.emit("RunFailed", {"reason": "no tool to override"})
+        else:
+            c.emit("ToolCompleted", dict(c.action, overridden=True,
+                   output=c.config["override"]))
+    elif "answer" in c.action:
+        c.emit("RunCompleted", c.action)
+    else:
+        if ((c.config.get("endpoint") or c.config.get("approval"))
+                and ledger.MUTATING[c.action["name"]]
+                and c.kind != "Approved"):
+            c.emit("ApprovalPaused", dict(c.action, step=c.step))
+            return
+        key = ledger.key(c.run, c.step, **c.action)
+        c.emit("ToolDispatched", dict(c.action, key=key))

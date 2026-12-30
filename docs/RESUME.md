@@ -89,3 +89,5 @@ Evidence follows implementation.
 - 2026-12-30 [W6-03e](perf/037-suffix.md) Caught identical wrong step-nine echoes in both the parent and fork using independently expected outputs. `tests.test_engine.Engine.test_bad_suffix` passed, 33 total. Local fixture median 93.0129 ms including setup.
 
 - 2026-12-30 [W6-04a](perf/038-completion.md) Isolated one request transition and checked both HTTP statuses survive replay. `tests.test_engine.Engine.test_retry` passed, 33 total. Local fixture median 13.6207 ms including setup.
+
+- 2026-12-30 [W6-04b](perf/039-dispatch.md) Rejected a mismatched dispatch before any ticket could be created. `tests.test_engine.Engine.test_dispatch_identity` passed, 34 total. Local fixture median 10.4996 ms including setup.

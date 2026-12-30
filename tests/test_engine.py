@@ -376,3 +376,15 @@ class Engine(unittest.TestCase):
         with patch.object(ledger, "invoke", corrupted):
             with self.assertRaisesRegex(AssertionError, "wrong echo output"):
                 bench.replay(self.path.parent, repeats=1)
+
+    def test_dispatch_identity(self):
+        from durable_agent import runtime
+        store.start(self.db, "a", steps=1)
+        c = runtime.Cursor(self.db, "a")
+        action = {"name": "ticket", "args": {"text": "pending"}}
+        c.emit("LlmCompleted", {"action": action}, tokens=1)
+        c.emit("ToolDispatched", dict(action, key="wrong"))
+        result = runtime.resume(self.db, "a")
+        self.assertEqual(result.data["reason"], "dispatch mismatch")
+        with self.assertRaises(sqlite3.OperationalError):
+            self.db.execute("SELECT * FROM tickets")
