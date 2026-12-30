@@ -208,3 +208,12 @@ class Engine(unittest.TestCase):
             self.assertEqual(resume(self.db, "r").seq, 2)
         with patch("time.time", return_value=20):
             self.assertEqual(resume(self.db, "r").kind, "RunCompleted")
+
+    def test_submit(self):
+        from durable_agent.server import submit
+        store.start(self.db, "a", steps=3, approval=True)
+        self.assertEqual(submit(self.db, "/resume", {"run": "a"}).kind, "ApprovalPaused")
+        with self.assertRaises(ValueError):
+            submit(self.db, "/approve", {"run": "a", "step": True})
+        result = submit(self.db, "/approve", {"run": "a", "step": 1})
+        self.assertEqual(result.kind, "RunCompleted")
