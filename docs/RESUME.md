@@ -2,7 +2,11 @@
 
 ## Demonstrated work
 
-Pending verification.
+- Built a Python agent runtime with SQLite WAL event sourcing and SHA-256 receipts. Recovered 50/50 workflows after 150 SIGKILLs with zero duplicate local tickets across 200 expected writes.
+- Implemented time-travel forks and deterministic replay. Reconstructed nine cached decisions in 0.311 ms median across five samples and cut billed mock tokens 75% on a 12-step workflow.
+- Added durable approval gates, retry deadlines and a loopback SVG inspector. Parked 100 runs with 27.22 MB peak sampled server RSS.
+
+[Acceptance evidence](PERFORMANCE.md) · [Raw measurements](results/4973653.json)
 
 ## Targets
 
@@ -10,7 +14,7 @@ Pending verification.
 
 ## Skills
 
-Evidence follows implementation.
+Python standard library, SQLite WAL transactions and migration, event sourcing, Linux advisory locking, fault injection, raw HTTP, JSON, HTML/SVG, profiling and test design. W1–W2 cover storage and recovery, W3–W4 cover reliability and control, W5–W6 cover branching, inspection and qualification.
 
 ## Evidence log
 
@@ -91,3 +95,5 @@ Evidence follows implementation.
 - 2026-12-30 [W6-04a](perf/038-completion.md) Isolated one request transition and checked both HTTP statuses survive replay. `tests.test_engine.Engine.test_retry` passed, 33 total. Local fixture median 13.6207 ms including setup.
 
 - 2026-12-30 [W6-04b](perf/039-dispatch.md) Rejected a mismatched dispatch before any ticket could be created. `tests.test_engine.Engine.test_dispatch_identity` passed, 34 total. Local fixture median 10.4996 ms including setup.
+
+- 2026-12-30 [W6-05](PERFORMANCE.md) Verified revision 4973653 with 34 default and four loopback tests, plus all three acceptance workloads. Synthetic usage, local SQLite effects and sampled daemon RSS only.

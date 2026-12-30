@@ -26,3 +26,19 @@ Acceptance targets are 50 seeded 10-step workflows with three confirmed SIGKILLs
 ## Capacity before implementation
 
 Linux x86-64 i7-10750H, affinity 0–11, 7801 MiB RAM, 45055 MiB swap (44358 used at inspection), ext4 NVMe with 73 GiB available. Root cgroup exposes no memory.max and user.slice says max. No artificial cap. CPython 3.14.4 with SQLite 3.46.1 and http.server showed 19876 KiB VmRSS on import. Estimate 2 MiB SQLite cache plus a few MiB for request and interpreter objects. At 5 rows × 1 KiB × 100 parked runs expect around 500 KiB logical storage plus indexes and WAL. Check actual RSS separately. Large prompts and rendering full histories can exceed these estimates.
+
+## Worked recovery at step 1
+
+A default run starts with sequence 0. Step 0 echoes its input in sequences 1–4. At step 1 the worker persists LlmRequested (5), LlmCompleted (6) and ToolDispatched (7). The dispatch key hashes the canonical JSON array of run ID, step, name and arguments. The worker opens a write transaction with BEGIN IMMEDIATE, checks the receipt and inserts both the ticket and its receipt on a miss. The tickets table deliberately allows duplicate writes so a test can count the real effects.
+
+A crash before that transaction commits leaves neither record. After commit, a crash before sequence 8 leaves both. The next worker takes the run lock, folds sequences 0–7, verifies the dispatch identity and looks up the receipt. A hit returns the old ticket number. The worker can now publish ToolCompleted (8) and ask the next question (9). Pure echo can be recomputed in this gap. Published results are replayed in memory. An outstanding remote LlmRequested has no local transaction with the provider, so recovery records a failure instead of guessing whether the provider charged for it.
+
+## Operating boundaries
+
+The Python modules follow the four layers of the brief. Public entry points are the CLI and loopback server. State lives in a trusted local database, schema version 1. Opening a version-zero database adds a replacement guard. Payload digests detect accidental changes to payload bytes. They do not authenticate the database or cover other columns. Use one canonical database path and cooperating processes. File locks serialize a run and SQLite serializes writers across runs. Short local writes permit independent provider calls in separate CLI workers. The HTTP server handles one request at a time, so slow providers block other HTTP users.
+
+A fork uses a new run ID and start record. Inherited dispatches keep their original keys for inspection. Only the live suffix dispatches fresh keys. A child inherits limits and approval policy, clears the start delay and injected faults, and starts its own usage counters. Forking at a completed end returns the cached answer. A timer records a wall-clock deadline, and a human approval must match the current step. Both release the worker. Retry waits are short and keep the worker until interrupted or ready.
+
+## Final review
+
+W6-03 closed replacement, serialization, input validation and measurement gaps. W6-04 isolated request and dispatch decisions and checked dispatch identity. W6-05 verified I1–I6 with the [final suite and acceptance run](PERFORMANCE.md). All six milestones are complete. Potential extensions include bounded history paging, an authenticated multi-user service and provider-side reconciliation of ambiguous requests.
