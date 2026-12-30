@@ -121,3 +121,14 @@ class Engine(unittest.TestCase):
         c = resume(self.db, "r")
         self.assertEqual((c.tokens, c.micros, c.step), (20, 40, 2))
         self.assertEqual(resume(self.db, "r", lambda *_: self.fail("unexpected call")).tokens, 20)
+
+    def test_loop(self):
+        from durable_agent.runtime import resume
+        ticket = {"name": "ticket", "args": {"text": "x"}}
+        for action, usage, reason in [(ticket, 2, "repeated tool"),
+                                      ({"name": []}, 1, "invalid action"),
+                                      (ticket, 11, "invalid provider usage")]:
+            store.start(self.db, reason)
+            c = resume(self.db, reason, lambda *_: (action, usage))
+            self.assertEqual(c.data["reason"], reason)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 1)

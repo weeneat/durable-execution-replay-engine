@@ -9,6 +9,7 @@ class Cursor:
         self.db, self.run = db, run
         self.seq = self.step = self.tokens = self.micros = 0
         self.messages = []
+        self.previous = None
         for row in store.history(db, run):
             self.parent = row["parent_run_id"]
             self.apply(row["kind"], row["payload"], row["token_usage"], row["micros"])
@@ -27,6 +28,7 @@ class Cursor:
             self.action = data["action"]
             self.messages.append({"assistant": self.action})
         elif kind == "ToolCompleted":
+            self.previous = self.action
             self.messages.append({"tool": data["output"]})
             self.step += 1
 
@@ -63,10 +65,17 @@ def drive(c, provider):
         elif c.kind == "LlmRequested":
             start = time.perf_counter()
             action, tokens = provider(c.config, c.step, c.messages)
+            if type(tokens) is not int or not 1 <= tokens <= reserve:
+                c.emit("RunFailed", {"reason": "invalid provider usage"})
+                continue
             c.emit("LlmCompleted", {"action": action}, tokens=tokens,
                    micros=price * tokens, ms=elapsed(start))
         elif c.kind == "LlmCompleted":
-            if "answer" in c.action:
+            if not ledger.valid(c.action):
+                c.emit("RunFailed", {"reason": "invalid action"})
+            elif c.action == c.previous:
+                c.emit("RunFailed", {"reason": "repeated tool"})
+            elif "answer" in c.action:
                 c.emit("RunCompleted", c.action)
             else:
                 key = ledger.key(run, c.step, **c.action)

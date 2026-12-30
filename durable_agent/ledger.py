@@ -22,3 +22,14 @@ def invoke(db, run, step, name, args):
         row = db.execute("INSERT INTO tickets VALUES(?,?,?)", (run, step, text))
         db.execute("INSERT INTO receipts VALUES(?,?)", (identity, row.lastrowid))
         return {"ticket": row.lastrowid}
+
+
+def valid(action):
+    if not isinstance(action, dict):
+        return False
+    if set(action) == {"answer"}:
+        return isinstance(action["answer"], str)
+    args = action.get("args")
+    return (set(action) == {"name", "args"} and isinstance(action["name"], str)
+            and action["name"] in MUTATING and isinstance(args, dict)
+            and set(args) == {"text"} and isinstance(args["text"], str))

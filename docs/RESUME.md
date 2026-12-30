@@ -33,3 +33,5 @@ Evidence follows implementation.
 - 2026-12-30 [W2-02](perf/009-kill.md) Recovered one workflow after three confirmed process deaths and a terminal reread. `tests.test_engine.Engine.test_kill` passed, 9 total. Local fixture median 156.3225 ms including setup.
 
 - 2026-12-30 [W3-01a](perf/010-limits.md) Stopped unaffordable requests before provider entry and reconstructed exact charges. `tests.test_engine.Engine.test_limits` passed, 10 total. Local fixture median 15.5142 ms including setup.
+
+- 2026-12-30 [W3-01b](perf/011-cycles.md) Prevented consecutive identical effects and rejected malformed actions and out-of-contract usage. `tests.test_engine.Engine.test_loop` passed, 11 total. Local fixture median 16.5687 ms including setup.
