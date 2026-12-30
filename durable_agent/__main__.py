@@ -26,7 +26,12 @@ def main():
     start.add_argument("--sleep", type=int, default=0)
     approval = commands.add_parser("approve")
     approval.add_argument("--step", required=True, type=int)
-    for cmd in (start, approval, commands.add_parser("resume"), commands.add_parser("trace")):
+    fork = commands.add_parser("fork")
+    fork.add_argument("--step", type=int, required=True)
+    fork.add_argument("--child")
+    fork.add_argument("--override-prompt")
+    fork.add_argument("--override-output")
+    for cmd in (start, fork, approval, commands.add_parser("resume"), commands.add_parser("trace")):
         cmd.add_argument("run")
     args = parser.parse_args()
     with closing(store.connect(args.db)) as db:
@@ -48,11 +53,18 @@ def main():
                         approval=args.approval or bool(args.endpoint),
                         faults=args.faults, endpoint=args.endpoint, model=args.model,
                         reserve=args.reserve if args.endpoint else 10)
+        if args.command == "fork":
+            import uuid
+            from .branch import fork
+            child = args.child or uuid.uuid4().hex
+            fork(db, args.run, child, args.step, args.override_prompt, args.override_output)
+            args.run = child
         if args.command == "trace":
             for row in store.history(db, args.run):
                 print(store.canonical(row))
             return
-        c = runtime.resume(db, args.run, approve=getattr(args, "step", None))
+        consent = args.step if args.command == "approve" else None
+        c = runtime.resume(db, args.run, approve=consent)
         print(store.canonical(dict(run=c.run, state=c.kind, result=c.data)))
         return int(c.kind == "RunFailed")
 

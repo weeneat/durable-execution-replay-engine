@@ -116,6 +116,12 @@ def drive(c, provider):
                 c.emit("RunFailed", {"reason": "invalid action"})
             elif c.action == c.previous:
                 c.emit("RunFailed", {"reason": "repeated tool"})
+            elif "override" in c.config and c.step == c.config["fork_step"]:
+                if "answer" in c.action:
+                    c.emit("RunFailed", {"reason": "no tool to override"})
+                else:
+                    c.emit("ToolCompleted", dict(c.action, overridden=True,
+                           output=c.config["override"]))
             elif "answer" in c.action:
                 c.emit("RunCompleted", c.action)
             else:

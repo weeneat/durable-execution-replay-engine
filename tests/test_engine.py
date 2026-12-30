@@ -232,3 +232,19 @@ class Engine(unittest.TestCase):
         with self.assertRaises(ValueError):
             branch.fork(self.db, "r", "bad", 13)
         self.assertFalse(list(store.history(self.db, "bad")))
+
+    def test_override(self):
+        from durable_agent import runtime, branch
+        store.start(self.db, "r", approval=True, steps=3)
+        runtime.resume(self.db, "r")
+        with self.assertRaises(ValueError):
+            branch.fork(self.db, "r", "bad", 2)
+        branch.fork(self.db, "r", "c", 1, output="simulated")
+        self.assertEqual(runtime.resume(self.db, "c").messages[3], {"tool": "simulated"})
+        self.assertEqual(runtime.resume(self.db, "r").kind, "ApprovalPaused")
+        with self.assertRaises(sqlite3.OperationalError):
+            self.db.execute("SELECT * FROM tickets")
+        branch.fork(self.db, "c", "end", 3)
+        self.assertEqual(runtime.resume(self.db, "end").tokens, 0)
+        branch.fork(self.db, "r", "zero", 0)
+        self.assertEqual(runtime.Cursor(self.db, "zero").messages, [])
