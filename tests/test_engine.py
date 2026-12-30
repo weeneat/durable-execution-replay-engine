@@ -67,3 +67,11 @@ class Engine(unittest.TestCase):
         cached = resume(self.db, "r", self.fail)
         self.assertEqual(cached.messages, result.messages)
         self.assertEqual(cached.seq, 40)
+
+    def test_cli(self):
+        import subprocess
+        cmd = ["./agentctl", "--db", str(self.path), "start", "a", "--steps"]
+        ok = subprocess.check_output(cmd + ["1"], timeout=10)
+        self.assertIn(b"RunCompleted", ok)
+        bad = subprocess.run(cmd + ["0"], capture_output=True, timeout=10)
+        self.assertIn(b"positive", bad.stderr)

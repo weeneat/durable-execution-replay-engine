@@ -23,3 +23,5 @@ Evidence follows implementation.
 - 2026-12-30 [W1-02b](perf/004-cursor.md) Reconstructed a tool result of zero and the next logical step from three events. `tests.test_engine.Engine.test_cursor` passed, 4 total. Local fixture median 7.7256 ms including setup.
 
 - 2026-12-30 [W1-02c](perf/005-react.md) Completed ten decisions and reread all 40 events without calling the provider again. `tests.test_engine.Engine.test_run` passed, 5 total. Local fixture median 34.6078 ms including setup.
+
+- 2026-12-30 [W1-03](perf/006-cli.md) Ran a one-decision command and rejected a zero-length run. `tests.test_engine.Engine.test_cli` passed, 6 total. Local fixture median 116.6314 ms including setup.
