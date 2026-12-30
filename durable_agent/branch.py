@@ -7,7 +7,8 @@ def fork(db, parent, child, step, prompt=None, output=None):
         db.execute("BEGIN IMMEDIATE")
         rows = store.history(db, parent)
         first = next(rows, None)
-        if first is None or step < 0:
+        if (first is None or type(step) is not int or step < 0
+                or not isinstance(child, str) or not child):
             raise ValueError("invalid parent or step")
         config = dict(first["payload"], fork_step=step, wake=None, faults=[])
         config.pop("override", None)

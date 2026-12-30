@@ -67,7 +67,12 @@ def main():
             fork(db, args.run, child, args.step, args.override_prompt, args.override_output)
             args.run = child
         if args.command == "trace":
-            for row in store.history(db, args.run):
+            rows = store.history(db, args.run)
+            first = next(rows, None)
+            if first is None:
+                parser.error("unknown run")
+            print(store.canonical(first))
+            for row in rows:
                 print(store.canonical(row))
             return
         consent = args.step if args.command == "approve" else None

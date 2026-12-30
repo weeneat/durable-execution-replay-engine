@@ -348,3 +348,14 @@ class Engine(unittest.TestCase):
             result = runtime.resume(self.db, "remote", approve=0)
             self.assertEqual(result.data["reason"], "step limit")
             chat.assert_called_once()
+
+    def test_raw_config(self):
+        from durable_agent import runtime
+        for config in (dict(fork_step=5), dict(price=-2), dict(micros=2**63),
+                       dict(tokens=True), dict(reserve=0)):
+            with self.assertRaises(ValueError):
+                store.start(self.db, "r", **config)
+        store.start(self.db, "r", approval=True)
+        self.assertEqual(runtime.resume(self.db, "r").kind, "ApprovalPaused")
+        with self.assertRaises(ValueError):
+            runtime.resume(self.db, "r", approve=True)

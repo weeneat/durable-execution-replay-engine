@@ -50,7 +50,7 @@ def resume(db, run, provider=providers.mock, *, approve=None):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         c = Cursor(db, run)
         if approve is not None:
-            if c.kind != "ApprovalPaused" or approve != c.step:
+            if type(approve) is not int or c.kind != "ApprovalPaused" or approve != c.step:
                 raise ValueError("no matching pending approval")
             c.emit("Approved", {"step": c.step})
         return drive(c, provider)

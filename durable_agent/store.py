@@ -52,5 +52,13 @@ def append(db, run, parent, seq, step, kind, data, tokens=0, ms=0, micros=0):
 
 
 def start(db, run, **config):
+    if not isinstance(run, str) or not run or {"fork_step", "override"} & config.keys():
+        raise ValueError("invalid run or reserved branch metadata")
+    for field in ("price", "tokens", "micros", "steps", "reserve"):
+        if field in config:
+            value = config[field]
+            lower = 1 if field in ("steps", "reserve") else 0
+            if type(value) is not int or not lower <= value < 2**63:
+                raise ValueError(f"invalid {field}")
     with db:
         append(db, run, None, 0, -1, "RunStarted", config)

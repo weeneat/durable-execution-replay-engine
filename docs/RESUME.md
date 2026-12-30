@@ -83,3 +83,5 @@ Evidence follows implementation.
 - 2026-12-30 [W6-03b](perf/034-wire.md) Matched live and restored HTTP request bytes and counted reported usage even on missing choices. `tests.test_engine.Engine.test_wire` passed, 30 total. Local fixture median 10.8677 ms including setup.
 
 - 2026-12-30 [W6-03c](perf/035-remote-guard.md) Required approval for HTTP tickets from the Python API and enforced the step ceiling across providers. `tests.test_engine.Engine.test_remote_guard` passed, 31 total. Local fixture median 18.4656 ms including setup.
+
+- 2026-12-30 [W6-03d](perf/036-config.md) Rejected forged inherited usage and invalid budget inputs at the Python entry point. `tests.test_engine.Engine.test_raw_config` passed, 32 total. Local fixture median 12.5965 ms including setup.
