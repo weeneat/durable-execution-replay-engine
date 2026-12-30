@@ -263,3 +263,9 @@ class Engine(unittest.TestCase):
         self.assertEqual(list(diff), ["1"])
         self.assertEqual(diff["1"]["after"]["output"], "preview")
         self.assertEqual(diff["1"]["before"]["output"], {"ticket": 1})
+
+    def test_chaos(self):
+        from durable_agent.bench import crashes
+        result = crashes(self.path.parent, trials=1)
+        self.assertEqual(result["kills"], 3)
+        self.assertEqual(result["samples"][0]["effects"], 4)

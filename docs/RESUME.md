@@ -67,3 +67,5 @@ Evidence follows implementation.
 - 2026-12-30 [W6-01a](perf/026-waterfall.md) Aggregated one step into five tokens, 18 microdollars and three milliseconds across two events. `tests.test_ui.Viewer.test_cost_and_latency` passed, 24 total. Local fixture median 0.5767 ms including setup.
 
 - 2026-12-30 [W6-01b](perf/027-inspector.md) Served parent and child history over loopback with cached rows excluded from live totals, escaped script text and a 404 boundary. `tests.loopback.Network.test_page` passed, 24 total. Local fixture median 15.8083 ms including setup.
+
+- 2026-12-30 [W6-02a](perf/028-chaos.md) Checked four ordered ticket writes and ten completed decisions after three seeded process kills in one workflow. `tests.test_engine.Engine.test_chaos` passed, 25 total. Local fixture median 211.5903 ms including setup.
