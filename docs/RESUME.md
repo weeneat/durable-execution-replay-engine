@@ -63,3 +63,5 @@ Evidence follows implementation.
 - 2026-12-30 [W5-02c](perf/024-diff.md) Exposed a child-only result in both structured and escaped HTML diffs. `tests.test_ui.Viewer.test_diff` passed, 22 total. Local fixture median 0.666 ms including setup.
 
 - 2026-12-30 [W5-02d](perf/025-compare.md) Verified CLI start, fork and diff against one exact changed ticket. `tests.test_engine.Engine.test_compare` passed, 23 total. Local fixture median 191.8813 ms including setup.
+
+- 2026-12-30 [W6-01a](perf/026-waterfall.md) Aggregated one step into five tokens, 18 microdollars and three milliseconds across two events. `tests.test_ui.Viewer.test_cost_and_latency` passed, 24 total. Local fixture median 0.5767 ms including setup.
