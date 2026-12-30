@@ -172,3 +172,16 @@ class Engine(unittest.TestCase):
             http.return_value.close.assert_called_once()
         with self.assertRaises(ValueError):
             chat(dict(config, endpoint="http://example.org"), 0, [])
+
+    def test_uncertain(self):
+        from unittest.mock import patch
+        from durable_agent import runtime
+        with patch("durable_agent.providers.chat", side_effect=TimeoutError) as chat:
+            store.start(self.db, "unknown", endpoint="x")
+            runtime.Cursor(self.db, "unknown").emit("LlmRequested", {})
+            c = runtime.resume(self.db, "unknown")
+            self.assertIn("uncertain", c.data["reason"])
+            chat.assert_not_called()
+            store.start(self.db, "live", endpoint="x")
+            self.assertEqual(runtime.resume(self.db, "live").kind, "RunFailed")
+            chat.assert_called_once()

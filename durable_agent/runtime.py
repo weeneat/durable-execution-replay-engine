@@ -55,6 +55,10 @@ def drive(c, provider):
     db, run = c.db, c.run
     price = c.config.get("price", 1)
     reserve = c.config.get("reserve", 10)
+    if c.config.get("endpoint"):
+        provider = providers.chat
+        if c.kind == "LlmRequested":
+            c.emit("RunFailed", {"reason": "uncertain HTTP completion"})
     while c.kind not in ("RunCompleted", "RunFailed"):
         if c.kind in ("RunStarted", "ToolCompleted"):
             if c.tokens + reserve > c.config.get("tokens", 10000):
@@ -84,6 +88,10 @@ def drive(c, provider):
                            until=time.time() + delay), ms=elapsed(start))
                 else:
                     c.emit("RunFailed", {"reason": f"HTTP {code}"}, ms=elapsed(start))
+                continue
+            except (ValueError, OSError, KeyError, IndexError, TypeError) as error:
+                c.emit("RunFailed", {"reason": "provider " + type(error).__name__},
+                       ms=elapsed(start))
                 continue
             if type(tokens) is not int or not 1 <= tokens <= reserve:
                 c.emit("RunFailed", {"reason": "invalid provider usage"})

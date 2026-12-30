@@ -15,6 +15,9 @@ def main():
     start.add_argument("--tokens", type=int, default=10000)
     start.add_argument("--micros", type=int, default=100000)
     start.add_argument("--price", type=int, default=1)
+    start.add_argument("--endpoint")
+    start.add_argument("--model")
+    start.add_argument("--reserve", type=int, default=4096)
     start.add_argument("--faults", nargs="+", type=int, default=[])
     for cmd in (start, commands.add_parser("resume"), commands.add_parser("trace")):
         cmd.add_argument("run")
@@ -25,9 +28,12 @@ def main():
                 parser.error("positive step count required")
             if min(args.tokens, args.micros, args.price) < 0:
                 parser.error("negative budget or rate")
+            if args.endpoint and (not args.model or args.reserve < 1):
+                parser.error("HTTP requires model and positive reservation")
             store.start(db, args.run, steps=args.steps, prompt=args.prompt,
                         tokens=args.tokens, micros=args.micros, price=args.price,
-                        faults=args.faults)
+                        faults=args.faults, endpoint=args.endpoint, model=args.model,
+                        reserve=args.reserve if args.endpoint else 10)
         if args.command == "trace":
             for row in store.history(db, args.run):
                 print(store.canonical(row))

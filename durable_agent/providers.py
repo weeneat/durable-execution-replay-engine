@@ -43,5 +43,7 @@ def chat(config, step, messages):
             raise Status(response.status)
         result = json.loads(response.read(1048576))
         return json.loads(result["choices"][0]["message"]["content"]), result["usage"]["total_tokens"]
+    except http.client.HTTPException as error:
+        raise ValueError("invalid HTTP response") from error
     finally:
         conn.close()
