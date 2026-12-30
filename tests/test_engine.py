@@ -54,3 +54,16 @@ class Engine(unittest.TestCase):
         restored = Cursor(self.db, "r")
         self.assertEqual(restored.messages, [{"assistant": {"name": "echo"}}, {"tool": 0}])
         self.assertEqual((restored.step, restored.seq), (1, 3))
+
+    def test_run(self):
+        from durable_agent.runtime import resume
+        store.start(self.db, "r")
+        result = resume(self.db, "r")
+        self.assertEqual(result.data, {"answer": "demo (18 messages)"})
+        rows = list(store.history(self.db, "r"))
+        self.assertEqual(len(rows), 40)
+        self.assertEqual(sum(r["token_usage"] for r in rows), 100)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 4)
+        cached = resume(self.db, "r", self.fail)
+        self.assertEqual(cached.messages, result.messages)
+        self.assertEqual(cached.seq, 40)

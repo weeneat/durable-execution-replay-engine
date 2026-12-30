@@ -31,3 +31,31 @@ class Cursor:
             store.append(self.db, self.run, self.parent, self.seq,
                          self.step, kind, data, **metrics)
         self.apply(kind, data)
+
+
+def elapsed(start):
+    return (time.perf_counter() - start) * 1000
+
+
+def resume(db, run, provider=providers.mock):
+    c = Cursor(db, run)
+    while c.kind not in ("RunCompleted", "RunFailed"):
+        if c.kind in ("RunStarted", "ToolCompleted"):
+            c.emit("LlmRequested", {"step": c.step})
+        elif c.kind == "LlmRequested":
+            start = time.perf_counter()
+            action, tokens = provider(c.config, c.step, c.messages)
+            c.emit("LlmCompleted", {"action": action}, tokens=tokens, ms=elapsed(start))
+        elif c.kind == "LlmCompleted":
+            if "answer" in c.action:
+                c.emit("RunCompleted", c.action)
+            else:
+                key = ledger.key(run, c.step, **c.action)
+                c.emit("ToolDispatched", dict(c.action, key=key))
+        elif c.kind == "ToolDispatched":
+            start = time.perf_counter()
+            output = ledger.invoke(db, run, c.step, **c.action)
+            c.emit("ToolCompleted", dict(c.action, output=output), ms=elapsed(start))
+        else:
+            raise ValueError(c.kind)
+    return c

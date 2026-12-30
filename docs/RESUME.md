@@ -21,3 +21,5 @@ Evidence follows implementation.
 - 2026-12-30 [W1-02a](perf/003-mock.md) Executed four ticket mutations, five echoes and a final mock answer. `tests.test_engine.Engine.test_tools` passed, 3 total. Local fixture median 9.2756 ms including setup.
 
 - 2026-12-30 [W1-02b](perf/004-cursor.md) Reconstructed a tool result of zero and the next logical step from three events. `tests.test_engine.Engine.test_cursor` passed, 4 total. Local fixture median 7.7256 ms including setup.
+
+- 2026-12-30 [W1-02c](perf/005-react.md) Completed ten decisions and reread all 40 events without calling the provider again. `tests.test_engine.Engine.test_run` passed, 5 total. Local fixture median 34.6078 ms including setup.
