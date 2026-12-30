@@ -29,3 +29,5 @@ Evidence follows implementation.
 - 2026-12-30 [W2-01a](perf/007-receipts.md) Deduplicated reordered nested arguments and allowed a distinct step. `tests.test_engine.Engine.test_receipt` passed, 7 total. Local fixture median 7.0578 ms including setup.
 
 - 2026-12-30 [W2-01b](perf/008-owner.md) Rejected a concurrent resume in the middle of a provider call and released ownership on return. `tests.test_engine.Engine.test_owner` passed, 8 total. Local fixture median 8.6793 ms including setup.
+
+- 2026-12-30 [W2-02](perf/009-kill.md) Recovered one workflow after three confirmed process deaths and a terminal reread. `tests.test_engine.Engine.test_kill` passed, 9 total. Local fixture median 156.3225 ms including setup.

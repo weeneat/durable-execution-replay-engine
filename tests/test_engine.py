@@ -98,3 +98,16 @@ class Engine(unittest.TestCase):
 
         self.assertEqual(resume(self.db, "r", racing).kind, "RunCompleted")
         self.assertEqual(resume(self.db, "r").seq, 4)
+
+    def test_kill(self):
+        from durable_agent import chaos, runtime
+        store.start(self.db, "r")
+        chaos.interrupt(self.path, "r", "inside")
+        self.assertEqual(runtime.Cursor(self.db, "r").kind, "ToolDispatched")
+        chaos.interrupt(self.path, "r", 8)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 1)
+        chaos.interrupt(self.path, "r", 11)
+        self.assertEqual(runtime.Cursor(self.db, "r").kind, "LlmCompleted")
+        self.assertEqual(runtime.resume(self.db, "r").seq, 40)
+        self.assertEqual(runtime.resume(self.db, "r").seq, 40)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 4)
