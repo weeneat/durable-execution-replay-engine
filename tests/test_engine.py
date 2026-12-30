@@ -248,3 +248,18 @@ class Engine(unittest.TestCase):
         self.assertEqual(runtime.resume(self.db, "end").tokens, 0)
         branch.fork(self.db, "r", "zero", 0)
         self.assertEqual(runtime.Cursor(self.db, "zero").messages, [])
+
+    def test_compare(self):
+        import subprocess
+        import json
+        cmd = ["./agentctl", "--db", str(self.path)]
+
+        def run(*args):
+            return json.loads(subprocess.check_output(cmd + list(args), timeout=10))
+
+        run("start", "a", "--steps", "3")
+        run("fork", "a", "--step", "1", "--child", "b", "--override-output", "preview")
+        diff = run("diff", "a", "b")
+        self.assertEqual(list(diff), ["1"])
+        self.assertEqual(diff["1"]["after"]["output"], "preview")
+        self.assertEqual(diff["1"]["before"]["output"], {"ticket": 1})

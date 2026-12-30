@@ -26,6 +26,9 @@ def main():
     start.add_argument("--sleep", type=int, default=0)
     approval = commands.add_parser("approve")
     approval.add_argument("--step", required=True, type=int)
+    diff = commands.add_parser("diff")
+    diff.add_argument("before")
+    diff.add_argument("after")
     fork = commands.add_parser("fork")
     fork.add_argument("--step", type=int, required=True)
     fork.add_argument("--child")
@@ -53,6 +56,10 @@ def main():
                         approval=args.approval or bool(args.endpoint),
                         faults=args.faults, endpoint=args.endpoint, model=args.model,
                         reserve=args.reserve if args.endpoint else 10)
+        if args.command == "diff":
+            from .ui import diff
+            print(store.canonical(diff(db, args.before, args.after)))
+            return
         if args.command == "fork":
             import uuid
             from .branch import fork

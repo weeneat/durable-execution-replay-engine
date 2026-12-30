@@ -24,3 +24,12 @@ curl -H 'Content-Type: application/json' -d '{"run":"review","step":1}' http://1
 ```
 
 HTTP model tickets always need approval. For delayed starts use `--sleep 60`, then call resume after 60 seconds (or POST just the run ID to /resume). No scheduler runs in the background. The serial server is for a trusted single-user machine. It accepts unauthenticated loopback commands. Run `python3 -m unittest tests.loopback` for real socket checks.
+
+```sh
+./agentctl start original --steps 12
+./agentctl fork original --step 9 --child edit --override-prompt revised
+./agentctl diff original edit
+./agentctl fork original --step 1 --override-output preview
+```
+
+Step K is zero-based. The child inherits complete decisions before K and reuses their messages without new charges. A prompt override changes future requests. A string output override simulates the tool at K and skips its effect. Later live decisions can create new tickets. At the completed end there is no suffix. Omit --child to generate an ID. Diff compares tool names and results only.
