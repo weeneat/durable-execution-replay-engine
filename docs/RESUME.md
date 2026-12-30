@@ -57,3 +57,5 @@ Evidence follows implementation.
 - 2026-12-30 [W5-01](perf/021-fork.md) Forked a 12-decision parent at 9 and billed 30 instead of 120 mock tokens. `tests.test_engine.Engine.test_fork` passed, 19 total. Local fixture median 52.844 ms including setup.
 
 - 2026-12-30 [W5-02a](perf/022-override.md) Substituted a simulated result on a paused branch without creating a ticket. `tests.test_engine.Engine.test_override` passed, 20 total. Local fixture median 18.7941 ms including setup.
+
+- 2026-12-30 [W5-02b](perf/023-tree.md) Rendered a two-run parent and child in order and escaped markup in the ID. `tests.test_ui.Viewer.test_tree` passed, 21 total. Local fixture median 0.5744 ms including setup.
