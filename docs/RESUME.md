@@ -37,3 +37,5 @@ Evidence follows implementation.
 - 2026-12-30 [W3-01b](perf/011-cycles.md) Prevented consecutive identical effects and rejected malformed actions and out-of-contract usage. `tests.test_engine.Engine.test_loop` passed, 11 total. Local fixture median 16.5687 ms including setup.
 
 - 2026-12-30 [W3-02a](perf/012-retry.md) Resumed the same persisted deadline after interruption and doubled the jitter interval on 429 then 500. `tests.test_engine.Engine.test_retry` passed, 12 total. Local fixture median 12.0913 ms including setup.
+
+- 2026-12-30 [W3-02b](perf/013-exhaust.md) Capped 503 responses at four attempts and stopped immediately on 400. `tests.test_engine.Engine.test_exhaust` passed, 13 total. Local fixture median 14.3074 ms including setup.

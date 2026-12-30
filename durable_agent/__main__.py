@@ -12,6 +12,10 @@ def main():
     start = commands.add_parser("start")
     start.add_argument("--steps", type=int, default=10)
     start.add_argument("--prompt", default="demo")
+    start.add_argument("--tokens", type=int, default=10000)
+    start.add_argument("--micros", type=int, default=100000)
+    start.add_argument("--price", type=int, default=1)
+    start.add_argument("--faults", nargs="+", type=int, default=[])
     for cmd in (start, commands.add_parser("resume"), commands.add_parser("trace")):
         cmd.add_argument("run")
     args = parser.parse_args()
@@ -19,7 +23,11 @@ def main():
         if args.command == "start":
             if args.steps < 1:
                 parser.error("positive step count required")
-            store.start(db, args.run, steps=args.steps, prompt=args.prompt)
+            if min(args.tokens, args.micros, args.price) < 0:
+                parser.error("negative budget or rate")
+            store.start(db, args.run, steps=args.steps, prompt=args.prompt,
+                        tokens=args.tokens, micros=args.micros, price=args.price,
+                        faults=args.faults)
         if args.command == "trace":
             for row in store.history(db, args.run):
                 print(store.canonical(row))

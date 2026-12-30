@@ -148,3 +148,15 @@ class Engine(unittest.TestCase):
             first, again, second = [x.args[0] for x in wait.call_args_list]
             self.assertEqual(first, again)
             self.assertTrue(0.5 <= first <= 1 <= second <= 2)
+
+    def test_exhaust(self):
+        from unittest.mock import patch
+        from durable_agent.runtime import resume
+        for code, count in [(400, 1), (503, 4)]:
+            run = str(code)
+            store.start(self.db, run, faults=[code] * 5)
+            with patch("time.sleep"):
+                c = resume(self.db, run)
+            self.assertEqual(c.kind, "RunFailed")
+            requests = [e for e in store.history(self.db, run) if e["kind"] == "LlmRequested"]
+            self.assertEqual(len(requests), count)

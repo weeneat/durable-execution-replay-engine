@@ -70,6 +70,10 @@ def drive(c, provider):
         elif c.kind == "LlmRequested":
             start = time.perf_counter()
             try:
+                faults = c.config.get("faults", [])
+                index = c.data.get("attempt", 0)
+                if c.step == 0 and index < len(faults):
+                    raise providers.Status(faults[index])
                 action, tokens = provider(c.config, c.step, c.messages)
             except providers.Status as error:
                 code = error.args[0]
