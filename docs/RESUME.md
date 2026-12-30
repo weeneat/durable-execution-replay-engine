@@ -59,3 +59,5 @@ Evidence follows implementation.
 - 2026-12-30 [W5-02a](perf/022-override.md) Substituted a simulated result on a paused branch without creating a ticket. `tests.test_engine.Engine.test_override` passed, 20 total. Local fixture median 18.7941 ms including setup.
 
 - 2026-12-30 [W5-02b](perf/023-tree.md) Rendered a two-run parent and child in order and escaped markup in the ID. `tests.test_ui.Viewer.test_tree` passed, 21 total. Local fixture median 0.5744 ms including setup.
+
+- 2026-12-30 [W5-02c](perf/024-diff.md) Exposed a child-only result in both structured and escaped HTML diffs. `tests.test_ui.Viewer.test_diff` passed, 22 total. Local fixture median 0.666 ms including setup.

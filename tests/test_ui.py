@@ -1,7 +1,7 @@
 import sqlite3
 import unittest
 
-from durable_agent.ui import render
+from durable_agent.ui import diff, render
 
 
 class Viewer(unittest.TestCase):
@@ -17,3 +17,11 @@ class Viewer(unittest.TestCase):
         page = render(self.db)
         self.assertLess(page.index("&lt;p&gt;"), page.index("Fork at 2"))
         self.assertEqual(page.count("<details"), 2)
+
+    def test_diff(self):
+        self.db.executemany("INSERT INTO events VALUES(?,?,0,-1,'RunStarted',?,NULL,0,0,0)",
+                            [("A", None, "{}"), ("B", "A", '{"fork_step":0}')])
+        self.db.execute("""INSERT INTO events VALUES(
+            'B','A',1,0,'ToolCompleted','{"name":"t","output":"<x>"}',NULL,0,0,0)""")
+        self.assertEqual(diff(self.db, "A", "B"), {0: {"after": {"name": "t", "output": "<x>"}}})
+        self.assertIn("&lt;x&gt;", render(self.db))
