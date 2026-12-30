@@ -43,3 +43,5 @@ Evidence follows implementation.
 - 2026-12-30 [W3-03a](perf/014-chat.md) Issued a mock HTTP POST, surfaced 429, closed the connection and rejected nonlocal plaintext. `tests.test_engine.Engine.test_chat` passed, 14 total. Local fixture median 6.6976 ms including setup.
 
 - 2026-12-30 [W3-03b](perf/015-uncertain.md) Stopped an uncertain HTTP checkpoint without issuing a second request and made a timeout terminal. `tests.test_engine.Engine.test_uncertain` passed, 15 total. Local fixture median 10.2549 ms including setup.
+
+- 2026-12-30 [W4-01](perf/016-approval.md) Paused before mutation, committed one approved ticket and rejected stale consent at the next gate. `tests.test_engine.Engine.test_approval` passed, 16 total. Local fixture median 18.5114 ms including setup.

@@ -185,3 +185,16 @@ class Engine(unittest.TestCase):
             store.start(self.db, "live", endpoint="x")
             self.assertEqual(runtime.resume(self.db, "live").kind, "RunFailed")
             chat.assert_called_once()
+
+    def test_approval(self):
+        from durable_agent.runtime import resume
+        store.start(self.db, "r", approval=True)
+        first = resume(self.db, "r")
+        self.assertEqual(first.kind, "ApprovalPaused")
+        self.assertEqual(resume(self.db, "r").seq, first.seq)
+        with self.assertRaises(sqlite3.OperationalError):
+            self.db.execute("SELECT * FROM tickets")
+        self.assertEqual(resume(self.db, "r", approve=1).step, 3)
+        with self.assertRaises(ValueError):
+            resume(self.db, "r", approve=1)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 1)

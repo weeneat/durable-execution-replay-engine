@@ -19,7 +19,10 @@ def main():
     start.add_argument("--model")
     start.add_argument("--reserve", type=int, default=4096)
     start.add_argument("--faults", nargs="+", type=int, default=[])
-    for cmd in (start, commands.add_parser("resume"), commands.add_parser("trace")):
+    start.add_argument("--approval", action="store_true")
+    approval = commands.add_parser("approve")
+    approval.add_argument("--step", required=True, type=int)
+    for cmd in (start, approval, commands.add_parser("resume"), commands.add_parser("trace")):
         cmd.add_argument("run")
     args = parser.parse_args()
     with closing(store.connect(args.db)) as db:
@@ -32,13 +35,14 @@ def main():
                 parser.error("HTTP requires model and positive reservation")
             store.start(db, args.run, steps=args.steps, prompt=args.prompt,
                         tokens=args.tokens, micros=args.micros, price=args.price,
+                        approval=args.approval or bool(args.endpoint),
                         faults=args.faults, endpoint=args.endpoint, model=args.model,
                         reserve=args.reserve if args.endpoint else 10)
         if args.command == "trace":
             for row in store.history(db, args.run):
                 print(store.canonical(row))
             return
-        c = runtime.resume(db, args.run)
+        c = runtime.resume(db, args.run, approve=getattr(args, "step", None))
         print(store.canonical(dict(run=c.run, state=c.kind, result=c.data)))
         return int(c.kind == "RunFailed")
 

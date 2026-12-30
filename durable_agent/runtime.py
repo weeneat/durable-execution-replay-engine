@@ -44,11 +44,16 @@ def elapsed(start):
     return (time.perf_counter() - start) * 1000
 
 
-def resume(db, run, provider=providers.mock):
+def resume(db, run, provider=providers.mock, *, approve=None):
     path = db.execute("PRAGMA database_list").fetchone()[2]
     with open(path + "." + store.digest(run) + ".lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        return drive(Cursor(db, run), provider)
+        c = Cursor(db, run)
+        if approve is not None:
+            if c.kind != "ApprovalPaused" or approve != c.step:
+                raise ValueError("no matching pending approval")
+            c.emit("Approved", {"step": c.step})
+        return drive(c, provider)
 
 
 def drive(c, provider):
@@ -98,7 +103,9 @@ def drive(c, provider):
                 continue
             c.emit("LlmCompleted", {"action": action}, tokens=tokens,
                    micros=price * tokens, ms=elapsed(start))
-        elif c.kind == "LlmCompleted":
+        elif c.kind == "ApprovalPaused":
+            return c
+        elif c.kind in ("LlmCompleted", "Approved"):
             if not ledger.valid(c.action):
                 c.emit("RunFailed", {"reason": "invalid action"})
             elif c.action == c.previous:
@@ -106,6 +113,10 @@ def drive(c, provider):
             elif "answer" in c.action:
                 c.emit("RunCompleted", c.action)
             else:
+                if (c.config.get("approval") and ledger.MUTATING[c.action["name"]]
+                        and c.kind != "Approved"):
+                    c.emit("ApprovalPaused", dict(c.action, step=c.step))
+                    return c
                 key = ledger.key(run, c.step, **c.action)
                 c.emit("ToolDispatched", dict(c.action, key=key))
         elif c.kind == "ToolDispatched":
