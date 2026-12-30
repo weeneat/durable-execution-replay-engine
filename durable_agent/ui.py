@@ -37,6 +37,13 @@ def render(db):
         branch = f"{EDGE}Fork at {int(fork)} from {escape(parent)} · " if depth else ""
         parts.append(f'<details style="margin-left:{depth * 22}px"><summary>'
                      f'{branch}<strong>{escape(name)}</strong> <span>{escape(events[-1][1])}</span></summary>')
+        live = [event for event in events if event[0] >= fork]
+        tokens = sum(event[3] or 0 for event in live)
+        micros = sum(event[5] or 0 for event in live)
+        parts.append(f"<p>Live usage · {tokens} tokens · {micros} µUSD</p>")
+        if events[-1][1] in ("RunFailed", "RunCompleted", "ApprovalPaused", "TimerPaused"):
+            result = escape(json.dumps(events[-1][2], ensure_ascii=False))
+            parts.append(f"<code>{result}</code>")
         parts.extend(waterfall(events, fork))
         if depth:
             parts.extend(compare(runs[parent], events))

@@ -19,6 +19,14 @@ def submit(db, path, payload):
 class Handler(BaseHTTPRequestHandler):
     timeout = 10
 
+    def do_GET(self):
+        if self.path != "/":
+            return self.send_error(404)
+        if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
+            return self.send_error(403)
+        from .ui import render
+        self.reply(render(self.server.db), "text/html")
+
     def do_POST(self):
         try:
             size = int(self.headers.get("Content-Length", 0))
@@ -35,6 +43,8 @@ class Handler(BaseHTTPRequestHandler):
         body = text.encode("utf-8", "backslashreplace")
         self.send_response(200)
         self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

@@ -18,7 +18,7 @@ class Network(unittest.TestCase):
             client = HTTPConnection(*http.server_address, timeout=5)
             self.addCleanup(client.close)
             sender = threading.Thread(target=client.request, args=(
-                "POST", path, body, {"Content-Type": "application/json"}))
+                "GET" if body is None else "POST", path, body, {"Content-Type": "application/json"}))
             sender.start()
             http.handle_request()
             sender.join(5)
@@ -57,3 +57,17 @@ class Network(unittest.TestCase):
             self.assertEqual(c.tokens, 41)
             self.assertEqual(http.request_data["messages"][1]["content"], "Hi\n[]")
             self.assertTrue(0 < http.request_data["max_tokens"] < 512)
+
+    def test_page(self):
+        from durable_agent import runtime, branch
+        store.start(self.db, "root", steps=2)
+        runtime.resume(self.db, "root")
+        branch.fork(self.db, "root", "child", 1, "<script>")
+        runtime.resume(self.db, "child")
+        page = self.request("/", None).read().decode()
+        self.assertIn("Live usage · 10 tokens", page)
+        self.assertIn("0 cached", page)
+        self.assertIn("&lt;script&gt;", page)
+        self.assertNotIn("<script>", page)
+        self.assertIn("<rect", page)
+        self.assertEqual(self.request("/missing", None).status, 404)
