@@ -269,3 +269,9 @@ class Engine(unittest.TestCase):
         result = crashes(self.path.parent, trials=1)
         self.assertEqual(result["kills"], 3)
         self.assertEqual(result["samples"][0]["effects"], 4)
+
+    def test_replay_cost(self):
+        from durable_agent.bench import replay
+        result = replay(self.path.parent, repeats=1)
+        self.assertEqual(result["saved"], 0.75)
+        self.assertGreater(result["worst_ms"], 0)
