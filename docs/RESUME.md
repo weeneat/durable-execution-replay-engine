@@ -73,3 +73,5 @@ Evidence follows implementation.
 - 2026-12-30 [W6-02b](perf/029-replay.md) Counted 12 actual mock completions on a fresh rerun versus three on the child. `tests.test_engine.Engine.test_replay_cost` passed, 26 total. Local fixture median 87.8967 ms including setup.
 
 - 2026-12-30 [W6-02c](perf/030-rss.md) Sampled a standalone server after a warm-up and each of two HTTP suspensions, then checked both parked cursors on disk. `tests.loopback.Network.test_memory` passed, 26 total. Local fixture median 93.1287 ms including setup.
+
+- 2026-12-30 [W6-02d](perf/031-thresholds.md) Rejected 5 ms at the strict boundary, 99 parked runs and 49 crash trials. `tests.test_engine.Engine.test_threshold` passed, 27 total. Local fixture median 5.8663 ms including setup.

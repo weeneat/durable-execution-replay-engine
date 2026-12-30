@@ -110,3 +110,31 @@ def memory(root, count=100):
                         growth_kib=max(samples) - samples[0])
         finally:
             daemon.kill()
+
+
+def validate(case, data):
+    if case == "crashes":
+        check(data["trials"] == 50 == len(data["samples"]) and data["kills"] == 150,
+              "incomplete chaos")
+        check(all(s["effects"] == 4 for s in data["samples"]), "effect count")
+    elif case == "replay":
+        check(len(data["samples"]) == 5 and data["worst_ms"] < 5, "replay target")
+        check(data["saved"] >= 0.75, "savings target")
+    elif case == "memory":
+        check(data["parked"] == 100 and len(data["rss_kib"]) == 101, "missing runs")
+        check(data["peak_kib"] * 1024 < 30000000, "RSS target")
+        check(data["growth_kib"] <= 2048, "RSS growth")
+    else:
+        raise ValueError(case)
+
+
+def measure(case, root, report):
+    jobs = {"crashes": crashes, "replay": replay, "memory": memory}
+    start = time.perf_counter()
+    try:
+        report.update(jobs[case](root))
+        validate(case, report)
+        report["passed"] = True
+    except Exception as error:
+        report.update(passed=False, error=repr(error))
+    report["seconds"] = time.perf_counter() - start

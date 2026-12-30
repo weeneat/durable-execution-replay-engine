@@ -275,3 +275,14 @@ class Engine(unittest.TestCase):
         result = replay(self.path.parent, repeats=1)
         self.assertEqual(result["saved"], 0.75)
         self.assertGreater(result["worst_ms"], 0)
+
+    def test_threshold(self):
+        from durable_agent.bench import validate
+        data = dict(samples=[{}] * 5, saved=0.75, worst_ms=4.999)
+        validate("replay", data)
+        with self.assertRaisesRegex(AssertionError, "replay target"):
+            validate("replay", dict(data, worst_ms=5))
+        with self.assertRaisesRegex(AssertionError, "missing runs"):
+            validate("memory", dict(parked=99))
+        with self.assertRaisesRegex(AssertionError, "incomplete chaos"):
+            validate("crashes", dict(trials=49))
