@@ -359,3 +359,17 @@ class Engine(unittest.TestCase):
         self.assertEqual(runtime.resume(self.db, "r").kind, "ApprovalPaused")
         with self.assertRaises(ValueError):
             runtime.resume(self.db, "r", approve=True)
+
+    def test_bad_suffix(self):
+        from unittest.mock import patch
+        from durable_agent import bench, ledger
+        original = ledger.invoke
+
+        def corrupted(db, run, step, name, args):
+            if step == 9:
+                return "incorrect"
+            return original(db, run, step, name, args)
+
+        with patch.object(ledger, "invoke", corrupted):
+            with self.assertRaisesRegex(AssertionError, "wrong echo output"):
+                bench.replay(self.path.parent, repeats=1)

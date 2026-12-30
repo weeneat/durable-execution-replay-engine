@@ -34,7 +34,10 @@ def crashes(root, trials=50, seed=7301):
             events = list(store.history(db, "r"))
             steps = [e["step"] for e in events if e["kind"] == "LlmCompleted"]
             check(steps == list(range(10)) and c.tokens == 100, "wrong completions")
-            samples.append(dict(cuts=cuts, ms=ms, effects=len(effects)))
+            tickets = [msg["tool"]["ticket"] for msg in c.messages
+                       if isinstance(msg.get("tool"), dict)]
+            check(tickets == [1, 2, 3, 4], "wrong receipt order")
+            samples.append(dict(cuts=cuts, ms=ms, effects=len(effects), decisions=len(steps)))
     return dict(seed=seed, trials=len(samples), kills=3 * len(samples), samples=samples)
 
 
@@ -58,6 +61,7 @@ def replay(root, repeats=5):
             reference = runtime.resume(db, full, count)
             full_ms = runtime.elapsed(start)
             check(calls == [10] * 12 and reference.tokens == 120, "bad baseline")
+            check(reference.data == {"answer": "demo (22 messages)"}, "wrong answer")
             calls.clear()
             start = time.perf_counter()
             branch.fork(db, "parent", child, 9)
@@ -70,9 +74,14 @@ def replay(root, repeats=5):
             result = runtime.resume(db, child, count)
             resume_ms = runtime.elapsed(start)
             check(result.kind == "RunCompleted" and result.data == reference.data, "bad suffix")
+            check(result.messages[:18] == original.messages[:18], "changed prefix")
+            check(result.messages[18:] == reference.messages[18:], "different live results")
+            check([result.messages[i]["tool"] for i in (19, 21)] == ["demo/9", "demo/10"],
+                  "wrong echo output")
             check(calls == [10] * 3 and result.tokens == 30, "wrong billing")
             samples.append(dict(full_ms=full_ms, clone_ms=clone_ms, replay_ms=replay_ms,
-                                resume_ms=resume_ms, saved=1 - sum(calls) / reference.tokens))
+                                resume_ms=resume_ms, full_tokens=reference.tokens,
+                                live_tokens=sum(calls), saved=1 - sum(calls) / reference.tokens))
     return dict(samples=samples, worst_ms=max(s["replay_ms"] for s in samples),
                 saved=min(s["saved"] for s in samples))
 

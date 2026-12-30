@@ -85,3 +85,5 @@ Evidence follows implementation.
 - 2026-12-30 [W6-03c](perf/035-remote-guard.md) Required approval for HTTP tickets from the Python API and enforced the step ceiling across providers. `tests.test_engine.Engine.test_remote_guard` passed, 31 total. Local fixture median 18.4656 ms including setup.
 
 - 2026-12-30 [W6-03d](perf/036-config.md) Rejected forged inherited usage and invalid budget inputs at the Python entry point. `tests.test_engine.Engine.test_raw_config` passed, 32 total. Local fixture median 12.5965 ms including setup.
+
+- 2026-12-30 [W6-03e](perf/037-suffix.md) Caught identical wrong step-nine echoes in both the parent and fork using independently expected outputs. `tests.test_engine.Engine.test_bad_suffix` passed, 33 total. Local fixture median 93.0129 ms including setup.
