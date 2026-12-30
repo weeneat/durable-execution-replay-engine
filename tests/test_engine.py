@@ -42,3 +42,15 @@ class Engine(unittest.TestCase):
         self.assertIn("answer", action)
         rows = self.db.execute("SELECT text FROM tickets ORDER BY rowid")
         self.assertEqual([r[0] for r in rows], ["demo/1", "demo/3", "demo/5", "demo/7"])
+
+    def test_cursor(self):
+        from durable_agent.runtime import Cursor
+        with self.assertRaises(ValueError):
+            Cursor(self.db, "missing")
+        store.start(self.db, "r")
+        c = Cursor(self.db, "r")
+        c.emit("LlmCompleted", {"action": {"name": "echo"}})
+        c.emit("ToolCompleted", {"output": 0})
+        restored = Cursor(self.db, "r")
+        self.assertEqual(restored.messages, [{"assistant": {"name": "echo"}}, {"tool": 0}])
+        self.assertEqual((restored.step, restored.seq), (1, 3))
