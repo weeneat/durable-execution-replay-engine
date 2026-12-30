@@ -75,3 +75,13 @@ class Engine(unittest.TestCase):
         self.assertIn(b"RunCompleted", ok)
         bad = subprocess.run(cmd + ["0"], capture_output=True, timeout=10)
         self.assertIn(b"positive", bad.stderr)
+
+    def test_receipt(self):
+        from durable_agent.ledger import invoke, key
+        first = {"text": "x", "meta": {"a": 1, "b": 2}}
+        second = {"meta": {"b": 2, "a": 1}, "text": "x"}
+        self.assertEqual(key("r", 1, "ticket", first), key("r", 1, "ticket", second))
+        for args in (first, second):
+            self.assertEqual(invoke(self.db, "r", 1, "ticket", args), {"ticket": 1})
+        self.assertEqual(invoke(self.db, "r", 2, "ticket", first), {"ticket": 2})
+        self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 2)
