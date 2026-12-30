@@ -79,3 +79,5 @@ Evidence follows implementation.
 - 2026-12-30 [W6-02e](perf/032-harness.md) Rejected an unknown command and recorded a failed empty replay workload. `tests.test_engine.Engine.test_harness` passed, 28 total. Local fixture median 66.4608 ms including setup.
 
 - 2026-12-30 [W6-03a](perf/033-immutability.md) Closed an INSERT OR REPLACE bypass reproduced on the original update and delete triggers. `tests.test_engine.Engine.test_version` passed, 29 total. Local fixture median 11.7034 ms including setup.
+
+- 2026-12-30 [W6-03b](perf/034-wire.md) Matched live and restored HTTP request bytes and counted reported usage even on missing choices. `tests.test_engine.Engine.test_wire` passed, 30 total. Local fixture median 10.8677 ms including setup.

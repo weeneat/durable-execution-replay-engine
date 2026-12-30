@@ -312,3 +312,23 @@ class Engine(unittest.TestCase):
         self.db.execute("PRAGMA user_version=2")
         with self.assertRaisesRegex(ValueError, "unsupported"):
             store.connect(self.path)
+
+    def test_wire(self):
+        import json
+        from unittest.mock import patch
+        from durable_agent import runtime, providers
+        config = dict(endpoint="http://127.0.0.1/chat", model="m", prompt="x", reserve=512)
+        store.start(self.db, "r", **config)
+        with patch("http.client.HTTPConnection") as http:
+            conn = http.return_value
+            response = conn.getresponse.return_value
+            response.status = 200
+            response.read.return_value = b'{"usage":{"total_tokens":8},"choices":[]}'
+            live = [{"assistant": {"name": "echo", "args": {"text": "hi"}}}]
+            for history in (live, json.loads(store.canonical(live))):
+                providers.chat(config, 1, history)
+            self.assertEqual(*conn.request.call_args_list)
+            c = runtime.resume(self.db, "r")
+            self.assertEqual((c.kind, c.tokens), ("RunFailed", 8))
+        with self.assertRaises(ValueError):
+            providers.chat(dict(config, endpoint="https:///chat"), 0, [])

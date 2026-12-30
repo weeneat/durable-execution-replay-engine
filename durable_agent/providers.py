@@ -19,6 +19,8 @@ def chat(config, step, messages):
     from urllib.parse import urlsplit
 
     url = urlsplit(config["endpoint"])
+    if not url.hostname or url.username or url.query or url.fragment:
+        raise ValueError("expected a plain endpoint URL with host and path")
     secure = url.scheme == "https"
     if not secure and (url.scheme != "http" or url.hostname != "127.0.0.1"):
         raise ValueError("use HTTPS or local HTTP")
@@ -28,7 +30,7 @@ def chat(config, step, messages):
     instruction = ('Return JSON only. Choose {"answer":"..."} or '
                    '{"name":"echo","args":{"text":"..."}}. Use ticket instead '
                    'of echo to create a ticket. History follows the task.')
-    content = config["prompt"] + "\n" + json.dumps(messages)
+    content = config["prompt"] + "\n" + json.dumps(messages, sort_keys=True)
     remaining = config["reserve"] - len(content.encode()) - len(instruction) - 128
     if remaining <= 0:
         raise ValueError("request exceeds reservation")
@@ -42,7 +44,12 @@ def chat(config, step, messages):
         if response.status != 200:
             raise Status(response.status)
         result = json.loads(response.read(1048576))
-        return json.loads(result["choices"][0]["message"]["content"]), result["usage"]["total_tokens"]
+        usage = result["usage"]["total_tokens"]
+        try:
+            action = json.loads(result["choices"][0]["message"]["content"])
+        except (IndexError, KeyError, TypeError, ValueError, RecursionError):
+            action = None
+        return action, usage
     except http.client.HTTPException as error:
         raise ValueError("invalid HTTP response") from error
     finally:
