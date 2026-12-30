@@ -85,34 +85,7 @@ def drive(c, provider):
             c.emit("LlmRequested", {"step": c.step, "reserve": reserve,
                                     "attempt": c.data["attempt"]})
         elif c.kind == "LlmRequested":
-            start = time.perf_counter()
-            try:
-                faults = c.config.get("faults", [])
-                index = c.data.get("attempt", 0)
-                if c.step == 0 and index < len(faults):
-                    raise providers.Status(faults[index])
-                action, tokens = provider(c.config, c.step, c.messages)
-            except providers.Status as error:
-                code = error.args[0]
-                attempt = c.data.get("attempt", 0) + 1
-                if attempt <= 3 and (code == 429 or 500 <= code < 600):
-                    delay = random.uniform(0.5, 1) * 2 ** (attempt - 1)
-                    c.emit("RetryScheduled", dict(code=code, attempt=attempt,
-                           until=time.time() + delay), ms=elapsed(start))
-                else:
-                    c.emit("RunFailed", {"reason": f"HTTP {code}"}, ms=elapsed(start))
-                continue
-            except (ValueError, OSError, KeyError, IndexError, TypeError, RecursionError) as error:
-                c.emit("RunFailed", {"reason": "provider " + type(error).__name__},
-                       ms=elapsed(start))
-                continue
-            if type(tokens) is not int or not 1 <= tokens <= reserve:
-                c.emit("RunFailed", {"reason": "invalid provider usage"})
-                continue
-            if not ledger.valid(action):
-                action = None
-            c.emit("LlmCompleted", {"action": action}, tokens=tokens,
-                   micros=price * tokens, ms=elapsed(start))
+            complete(c, provider, reserve, price)
         elif c.kind == "ApprovalPaused":
             return c
         elif c.kind in ("LlmCompleted", "Approved"):
@@ -143,3 +116,35 @@ def drive(c, provider):
         else:
             raise ValueError(c.kind)
     return c
+
+
+def complete(c, provider, reserve, price):
+    """Resolve one persisted request into completion, retry or failure."""
+    start = time.perf_counter()
+    try:
+        faults = c.config.get("faults", [])
+        index = c.data.get("attempt", 0)
+        if c.step == 0 and index < len(faults):
+            raise providers.Status(faults[index])
+        action, tokens = provider(c.config, c.step, c.messages)
+    except providers.Status as error:
+        code = error.args[0]
+        attempt = c.data.get("attempt", 0) + 1
+        if attempt <= 3 and (code == 429 or 500 <= code < 600):
+            delay = random.uniform(0.5, 1) * 2 ** (attempt - 1)
+            c.emit("RetryScheduled", dict(code=code, attempt=attempt,
+                   until=time.time() + delay), ms=elapsed(start))
+        else:
+            c.emit("RunFailed", {"reason": f"HTTP {code}"}, ms=elapsed(start))
+        return
+    except (ValueError, OSError, KeyError, IndexError, TypeError, RecursionError) as error:
+        c.emit("RunFailed", {"reason": "provider " + type(error).__name__},
+               ms=elapsed(start))
+        return
+    if type(tokens) is not int or not 1 <= tokens <= reserve:
+        c.emit("RunFailed", {"reason": "invalid provider usage"}, ms=elapsed(start))
+        return
+    if not ledger.valid(action):
+        action = None
+    c.emit("LlmCompleted", {"action": action}, tokens=tokens,
+           micros=price * tokens, ms=elapsed(start))

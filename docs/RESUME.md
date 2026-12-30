@@ -87,3 +87,5 @@ Evidence follows implementation.
 - 2026-12-30 [W6-03d](perf/036-config.md) Rejected forged inherited usage and invalid budget inputs at the Python entry point. `tests.test_engine.Engine.test_raw_config` passed, 32 total. Local fixture median 12.5965 ms including setup.
 
 - 2026-12-30 [W6-03e](perf/037-suffix.md) Caught identical wrong step-nine echoes in both the parent and fork using independently expected outputs. `tests.test_engine.Engine.test_bad_suffix` passed, 33 total. Local fixture median 93.0129 ms including setup.
+
+- 2026-12-30 [W6-04a](perf/038-completion.md) Isolated one request transition and checked both HTTP statuses survive replay. `tests.test_engine.Engine.test_retry` passed, 33 total. Local fixture median 13.6207 ms including setup.

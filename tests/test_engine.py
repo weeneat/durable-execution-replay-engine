@@ -148,6 +148,9 @@ class Engine(unittest.TestCase):
             first, again, second = [x.args[0] for x in wait.call_args_list]
             self.assertEqual(first, again)
             self.assertTrue(0.5 <= first <= 1 <= second <= 2)
+            rows = list(store.history(self.db, "r"))
+            self.assertEqual([row["payload"]["code"] for row in rows
+                              if row["kind"] == "RetryScheduled"], [429, 500])
 
     def test_exhaust(self):
         from unittest.mock import patch
