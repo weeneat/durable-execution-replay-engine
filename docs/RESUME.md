@@ -27,3 +27,5 @@ Evidence follows implementation.
 - 2026-12-30 [W1-03](perf/006-cli.md) Ran a one-decision command and rejected a zero-length run. `tests.test_engine.Engine.test_cli` passed, 6 total. Local fixture median 116.6314 ms including setup.
 
 - 2026-12-30 [W2-01a](perf/007-receipts.md) Deduplicated reordered nested arguments and allowed a distinct step. `tests.test_engine.Engine.test_receipt` passed, 7 total. Local fixture median 7.0578 ms including setup.
+
+- 2026-12-30 [W2-01b](perf/008-owner.md) Rejected a concurrent resume in the middle of a provider call and released ownership on return. `tests.test_engine.Engine.test_owner` passed, 8 total. Local fixture median 8.6793 ms including setup.

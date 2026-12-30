@@ -85,3 +85,16 @@ class Engine(unittest.TestCase):
             self.assertEqual(invoke(self.db, "r", 1, "ticket", args), {"ticket": 1})
         self.assertEqual(invoke(self.db, "r", 2, "ticket", first), {"ticket": 2})
         self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 2)
+
+    def test_owner(self):
+        from durable_agent.runtime import resume
+        from durable_agent.providers import mock
+        store.start(self.db, "r", steps=1)
+
+        def racing(config, step, messages):
+            with self.assertRaises(BlockingIOError):
+                resume(self.db, "r")
+            return mock(config, step, messages)
+
+        self.assertEqual(resume(self.db, "r", racing).kind, "RunCompleted")
+        self.assertEqual(resume(self.db, "r").seq, 4)

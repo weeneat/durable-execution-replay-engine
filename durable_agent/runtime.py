@@ -1,3 +1,4 @@
+import fcntl
 import time
 
 from . import store, ledger, providers
@@ -38,7 +39,14 @@ def elapsed(start):
 
 
 def resume(db, run, provider=providers.mock):
-    c = Cursor(db, run)
+    path = db.execute("PRAGMA database_list").fetchone()[2]
+    with open(path + "." + store.digest(run) + ".lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return drive(Cursor(db, run), provider)
+
+
+def drive(c, provider):
+    db, run = c.db, c.run
     while c.kind not in ("RunCompleted", "RunFailed"):
         if c.kind in ("RunStarted", "ToolCompleted"):
             c.emit("LlmRequested", {"step": c.step})
