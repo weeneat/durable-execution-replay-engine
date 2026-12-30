@@ -198,3 +198,13 @@ class Engine(unittest.TestCase):
         with self.assertRaises(ValueError):
             resume(self.db, "r", approve=1)
         self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 1)
+
+    def test_timer(self):
+        from unittest.mock import patch
+        from durable_agent.runtime import resume
+        store.start(self.db, "r", wake=20, steps=1)
+        with patch("time.time", return_value=19):
+            self.assertEqual(resume(self.db, "r").kind, "TimerPaused")
+            self.assertEqual(resume(self.db, "r").seq, 2)
+        with patch("time.time", return_value=20):
+            self.assertEqual(resume(self.db, "r").kind, "RunCompleted")

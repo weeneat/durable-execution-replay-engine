@@ -1,3 +1,4 @@
+import time
 import argparse
 import sqlite3
 from contextlib import closing
@@ -20,6 +21,7 @@ def main():
     start.add_argument("--reserve", type=int, default=4096)
     start.add_argument("--faults", nargs="+", type=int, default=[])
     start.add_argument("--approval", action="store_true")
+    start.add_argument("--sleep", type=int, default=0)
     approval = commands.add_parser("approve")
     approval.add_argument("--step", required=True, type=int)
     for cmd in (start, approval, commands.add_parser("resume"), commands.add_parser("trace")):
@@ -33,8 +35,11 @@ def main():
                 parser.error("negative budget or rate")
             if args.endpoint and (not args.model or args.reserve < 1):
                 parser.error("HTTP requires model and positive reservation")
+            if args.sleep < 0:
+                parser.error("negative sleep")
             store.start(db, args.run, steps=args.steps, prompt=args.prompt,
                         tokens=args.tokens, micros=args.micros, price=args.price,
+                        wake=time.time() + args.sleep if args.sleep else None,
                         approval=args.approval or bool(args.endpoint),
                         faults=args.faults, endpoint=args.endpoint, model=args.model,
                         reserve=args.reserve if args.endpoint else 10)

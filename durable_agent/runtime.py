@@ -64,8 +64,14 @@ def drive(c, provider):
         provider = providers.chat
         if c.kind == "LlmRequested":
             c.emit("RunFailed", {"reason": "uncertain HTTP completion"})
+    if c.kind == "RunStarted" and c.config.get("wake"):
+        c.emit("TimerPaused", {"until": c.config["wake"]})
+    if c.kind == "TimerPaused":
+        if time.time() < c.data["until"]:
+            return c
+        c.emit("TimerFired", c.data)
     while c.kind not in ("RunCompleted", "RunFailed"):
-        if c.kind in ("RunStarted", "ToolCompleted"):
+        if c.kind in ("RunStarted", "ToolCompleted", "TimerFired"):
             if c.tokens + reserve > c.config.get("tokens", 10000):
                 c.emit("RunFailed", {"reason": "token limit"})
             elif c.micros + reserve * price > c.config.get("micros", 100000):

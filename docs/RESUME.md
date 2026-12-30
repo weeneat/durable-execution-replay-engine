@@ -45,3 +45,5 @@ Evidence follows implementation.
 - 2026-12-30 [W3-03b](perf/015-uncertain.md) Stopped an uncertain HTTP checkpoint without issuing a second request and made a timeout terminal. `tests.test_engine.Engine.test_uncertain` passed, 15 total. Local fixture median 10.2549 ms including setup.
 
 - 2026-12-30 [W4-01](perf/016-approval.md) Paused before mutation, committed one approved ticket and rejected stale consent at the next gate. `tests.test_engine.Engine.test_approval` passed, 16 total. Local fixture median 18.5114 ms including setup.
+
+- 2026-12-30 [W4-02](perf/017-timer.md) Parked a run before its first decision and fired exactly at its absolute deadline. `tests.test_engine.Engine.test_timer` passed, 17 total. Local fixture median 9.7132 ms including setup.
