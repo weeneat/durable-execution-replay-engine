@@ -71,3 +71,9 @@ class Network(unittest.TestCase):
         self.assertNotIn("<script>", page)
         self.assertIn("<rect", page)
         self.assertEqual(self.request("/missing", None).status, 404)
+
+    def test_memory(self):
+        from durable_agent.bench import memory
+        result = memory(self.path.parent, 2)
+        self.assertEqual(len(result["rss_kib"]), 3)
+        self.assertGreater(result["peak_kib"], 0)

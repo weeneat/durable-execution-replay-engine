@@ -75,3 +75,38 @@ def replay(root, repeats=5):
                                 resume_ms=resume_ms, saved=1 - sum(calls) / reference.tokens))
     return dict(samples=samples, worst_ms=max(s["replay_ms"] for s in samples),
                 saved=min(s["saved"] for s in samples))
+
+
+def memory(root, count=100):
+    import json
+    import select
+    import subprocess
+    from http.client import HTTPConnection
+    from pathlib import Path
+
+    path = root / "park.sqlite"
+    cmd = ["./agentctl", "--db", str(path), "serve", "--port", "0"]
+    with closing(store.connect(path)) as db, subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as daemon:
+        try:
+            check(select.select([daemon.stdout], [], [], 10)[0], "server startup timeout")
+            port = int(daemon.stdout.readline())
+            samples = []
+            for i in range(count + 1):
+                run = str(i)
+                store.start(db, run, approval=True, steps=3 if i else 1)
+                with closing(HTTPConnection("127.0.0.1", port, timeout=10)) as client:
+                    client.request("POST", "/resume", json.dumps({"run": run}),
+                                   {"Content-Type": "application/json"})
+                    response = client.getresponse()
+                    expected = "ApprovalPaused" if i else "RunCompleted"
+                    check(response.status == 200 and json.load(response)["state"] == expected,
+                          "unexpected server state")
+                lines = Path(f"/proc/{daemon.pid}/status").read_text().splitlines()
+                samples.append(next(int(x.split()[1]) for x in lines if x.startswith("VmRSS:")))
+            for i in range(1, count + 1):
+                check(runtime.Cursor(db, str(i)).kind == "ApprovalPaused", "missing pause")
+            return dict(parked=count, rss_kib=samples, peak_kib=max(samples),
+                        growth_kib=max(samples) - samples[0])
+        finally:
+            daemon.kill()

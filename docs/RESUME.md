@@ -71,3 +71,5 @@ Evidence follows implementation.
 - 2026-12-30 [W6-02a](perf/028-chaos.md) Checked four ordered ticket writes and ten completed decisions after three seeded process kills in one workflow. `tests.test_engine.Engine.test_chaos` passed, 25 total. Local fixture median 211.5903 ms including setup.
 
 - 2026-12-30 [W6-02b](perf/029-replay.md) Counted 12 actual mock completions on a fresh rerun versus three on the child. `tests.test_engine.Engine.test_replay_cost` passed, 26 total. Local fixture median 87.8967 ms including setup.
+
+- 2026-12-30 [W6-02c](perf/030-rss.md) Sampled a standalone server after a warm-up and each of two HTTP suspensions, then checked both parked cursors on disk. `tests.loopback.Network.test_memory` passed, 26 total. Local fixture median 93.1287 ms including setup.
