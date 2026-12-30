@@ -26,3 +26,22 @@ def connect(path):
         db.execute(f"""CREATE TRIGGER IF NOT EXISTS forbid_{op} BEFORE {op}
             ON events BEGIN SELECT RAISE(ABORT,'immutable'); END""")
     return db
+
+
+def history(db, run):
+    rows = db.execute("SELECT * FROM events WHERE run_id=? ORDER BY seq", (run,))
+    for seq, row in enumerate(rows):
+        if seq != row["seq"] or digest(row["payload"]) != row["payload_hash"]:
+            raise ValueError(f"invalid checkpoint {run}/{seq}")
+        yield dict(row, payload=json.loads(row["payload"]))
+
+
+def append(db, run, parent, seq, step, kind, data, tokens=0, ms=0, micros=0):
+    payload = canonical(data)
+    db.execute("INSERT INTO events VALUES(?,?,?,?,?,?,?,?,?,?)",
+               (run, parent, seq, step, kind, payload, digest(payload), tokens, ms, micros))
+
+
+def start(db, run, **config):
+    with db:
+        append(db, run, None, 0, -1, "RunStarted", config)

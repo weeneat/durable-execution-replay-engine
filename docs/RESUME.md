@@ -15,3 +15,5 @@ Evidence follows implementation.
 ## Evidence log
 
 - 2026-12-30 [W1-01a](perf/001-wal.md) Opened a file-backed WAL with FULL synchronization and rejected memory databases. `tests.test_engine.Engine.test_wal` passed, 1 total. Local fixture median 5.9303 ms including setup.
+
+- 2026-12-30 [W1-01b](perf/002-history.md) Detected a sequence gap and rejected duplicate starts and deletes. `tests.test_engine.Engine.test_log` passed, 2 total. Local fixture median 7.3447 ms including setup.
